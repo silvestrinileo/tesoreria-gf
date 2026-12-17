@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1b16">
+<title>Tesorería Global Fresh</title>
+<style>
+  :root { --bg:#0d1b16; --card:#14261f; --line:#24392f; --ink:#eaf3ee; --mut:#8fa69a; --pos:#5fd39a; --neg:#ff7b72; --warn:#f2c14e; --pri:#2f9e6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 14px 14px 60px; }
+  h1 { font-size: 18px; margin: 0; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+  button { font: inherit; cursor: pointer; }
+  .btn { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:9px 14px; font-weight:600; }
+  .btn.pri { background:var(--pri); border-color:var(--pri); color:#fff; }
+  .btn:disabled { opacity:.55; cursor:default; }
+  .lnk { background:none; border:0; color:var(--pos); padding:4px 0; font-size:13px; }
+  .total { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:12px; }
+  .total small { color:var(--mut); display:block; }
+  .total b { font-size:30px; font-variant-numeric: tabular-nums; }
+  .total .usd { color:var(--mut); font-size:13px; margin-top:4px; }
+  .barra { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .seg button { border:0; background:transparent; color:var(--mut); padding:8px 12px; }
+  .seg button[aria-pressed=true] { background:var(--line); color:var(--ink); font-weight:600; }
+  select { background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font:inherit; }
+  .estado { display:none; border:1px solid var(--line); border-radius:10px; padding:9px 12px; margin-bottom:12px; font-size:13.5px; color:var(--mut); }
+  .estado.on { display:block; } .estado.bien { border-color:var(--pos); color:var(--pos); } .estado.mal { border-color:var(--neg); color:var(--neg); }
+  .banco { background:var(--card); border:1px solid var(--line); border-radius:14px; margin-bottom:10px; overflow:hidden; }
+  .bhead { width:100%; display:flex; justify-content:space-between; align-items:center; gap:10px; background:none; border:0; color:var(--ink); padding:13px 16px; text-align:left; }
+  .bhead .n { font-weight:700; } .bhead .t { display:block; color:var(--mut); font-size:12.5px; font-weight:400; }
+  .bhead .v { font-weight:700; font-variant-numeric: tabular-nums; white-space:nowrap; }
+  .cuentas { border-top:1px solid var(--line); padding:4px 16px 10px; }
+  .cta { display:grid; grid-template-columns: 1fr auto; gap:2px 10px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .cta:last-of-type { border-bottom:0; }
+  .cta .d { color:var(--mut); font-size:12.5px; }
+  .cta .v { text-align:right; font-variant-numeric: tabular-nums; font-weight:600; }
+  .neg { color:var(--neg); } .vieja { color:var(--warn); }
+  .acu { background:none; border:0; border-bottom:1px dashed var(--mut); color:var(--mut); font-size:12.5px; padding:0; }
+  .vacio { color:var(--mut); text-align:center; padding:30px 10px; }
+  .demo { background:#3a2f12; border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:8px 12px; margin-bottom:12px; font-size:13px; }
+  #login form { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; display:grid; gap:10px; max-width:360px; margin:60px auto; }
+  #login input { background:#0a1511; color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:11px; font:inherit; }
+  #login .err { color:var(--neg); font-size:13px; min-height:18px; }
+  [hidden] { display:none !important; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<main>
+  <section id="login" hidden>
+    <form id="fLogin">
+      <h1>Tesorería Global Fresh</h1>
+      <input id="mail" type="email" placeholder="Mail" autocomplete="username" required>
+      <input id="pass" type="password" placeholder="Clave de la app" autocomplete="current-password" required>
+      <button class="btn pri" type="submit">Entrar</button>
+      <div class="err" id="errLogin" role="alert"></div>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <header>
+      <h1>Tesorería Global Fresh</h1>
+      <button class="lnk" id="salir">Salir</button>
+    </header>
+    <div class="demo" id="demo" hidden>Datos de ejemplo: la app todavía no está conectada a la base.</div>
+    <div class="total">
+      <small id="totTit">Saldo total en pesos</small>
+      <b id="tot">—</b>
+      <div class="usd" id="totUsd"></div>
+    </div>
+    <div class="barra">
+      <button class="btn pri" id="actTodo">Actualizar</button>
+      <span class="seg" role="group" aria-label="Qué mostrar">
+        <button data-modo="saldo" aria-pressed="true">Saldo</button>
+        <button data-modo="disp" aria-pressed="false">Disponible</button>
+      </span>
+      <select id="soc" aria-label="Empresa"></select>
+      <button class="btn" id="excel">Excel</button>
+    </div>
+    <div class="estado" id="estado" role="status"></div>
+    <div id="lista"></div>
+  </section>
+</main>
+
+<script>
+// ───────────── Configuración: completar al conectar con Supabase ─────────────
+// La llave "publishable" es pública a propósito: los permisos los controla la base (solo usuarios habilitados).
+const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
+const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
+// ─────────────────────────────────────────────────────────────────────────────
+const DEMO = !URL_SB;
+const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
+
+const ORDEN = ['Credicoop', 'BPN', 'Nacion', 'Galicia', 'Macro', 'Santander', 'Frances', 'Chubut', 'Hipotecario'];
+const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };
+const ROBOT = { Credicoop: 'credicoop' };        // bancos que ya tienen robot (sumar acá cada uno nuevo)
+// Regla del total (la misma de la app de farmacias): en BPN y Credicoop un disponible negativo resta;
+// en los demás bancos un disponible negativo cuenta 0.
+const RESTA_NEG = new Set(['BPN', 'Credicoop']);
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const plata = (n, d = 0) => Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const esHoy = (t) => t && new Date(t).toDateString() === new Date().toDateString();
+const hora = (t) => { if (!t) return 'sin datos'; const d = new Date(t);
+  return (esHoy(t) ? 'hoy ' : d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ') + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }); };
+
+let datos = [], modo = 'saldo', soc = '', abiertos = new Set(), sondeo = null;
+try { modo = localStorage.getItem('modo') || 'saldo'; soc = localStorage.getItem('soc') || ''; abiertos = new Set(JSON.parse(localStorage.getItem('abiertos') || '[]')); } catch (e) {}
+
+const valor = (c) => c.saldo == null ? null : (modo === 'disp' ? Number(c.saldo) + Number(c.acuerdo || 0) : Number(c.saldo));
+function enTotal(c) {
+  const v = valor(c); if (v == null) return 0;
+  return (modo === 'disp' && v < 0 && !RESTA_NEG.has(c.banco)) ? 0 : v;
+}
+
+function pintar() {
+  const socs = [...new Set(datos.map((c) => c.sociedad))].sort();
+  if (soc && !socs.includes(soc)) soc = '';
+  $('soc').innerHTML = '<option value="">Todas las empresas</option>' + socs.map((s) => `<option${s === soc ? ' selected' : ''}>${esc(s)}</option>`).join('');
+  $('soc').hidden = socs.length < 2;
+  document.querySelectorAll('[data-modo]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.modo === modo));
+  const ver = datos.filter((c) => !soc || c.sociedad === soc);
+  const ars = ver.filter((c) => c.moneda !== 'USD'), usd = ver.filter((c) => c.moneda === 'USD');
+  $('totTit').textContent = (modo === 'disp' ? 'Disponible total en pesos (saldo + acuerdo)' : 'Saldo total en pesos');
+  $('tot').textContent = '$ ' + plata(ars.reduce((a, c) => a + enTotal(c), 0));
+  $('tot').className = ars.reduce((a, c) => a + enTotal(c), 0) < 0 ? 'neg' : '';
+  $('totUsd').textContent = usd.length ? 'Dólares: USD ' + plata(usd.reduce((a, c) => a + Number(c.saldo || 0), 0), 2) + ' (no se suman al total)' : '';
+  const bancos = [...new Set(ver.map((c) => c.banco))].sort((a, b) => (ORDEN.indexOf(a) + 99) % 99 - (ORDEN.indexOf(b) + 99) % 99 || a.localeCompare(b));
+  $('lista').innerHTML = bancos.map((b) => {
+    const cs = ver.filter((c) => c.banco === b);
+    const tot = cs.filter((c) => c.moneda !== 'USD').reduce((a, c) => a + enTotal(c), 0);
+    const ult = cs.map((c) => c.actualizado).filter(Boolean).sort().pop();
+    const abierto = abiertos.has(b);
+    return `<div class="banco">
+      <button class="bhead" data-abrir="${esc(b)}" aria-expanded="${abierto}">
+        <span class="n">${esc(NOMBRE[b] || b)}<span class="t ${ult && !esHoy(ult) ? 'vieja' : ''}">${cs.length} cuenta${cs.length > 1 ? 's' : ''} · ${esc(hora(ult))}</span></span>
+        <span class="v ${tot < 0 ? 'neg' : ''}">$ ${plata(tot)}</span>
+      </button>
+      ${abierto ? `<div class="cuentas">
+        ${cs.map((c) => { const v = valor(c), u = c.moneda === 'USD';
+          return `<div class="cta">
+            <div>${esc(c.sociedad)} · ${esc(c.nro_cuenta)}</div>
+            <div class="v ${v < 0 ? 'neg' : ''}">${v == null ? '—' : (u ? 'USD ' + plata(c.saldo, 2) : '$ ' + plata(v))}</div>
+            <div class="d">${esc(c.descripcion || '')}${u ? '' : ` · <button class="acu" data-acu="${c.id}">acuerdo $ ${plata(c.acuerdo)}</button>`}</div>
+            <div class="d ${c.actualizado && !esHoy(c.actualizado) ? 'vieja' : ''}" style="text-align:right">${esc(hora(c.actualizado))}</div>
+          </div>`; }).join('')}
+        ${ROBOT[b] ? `<button class="lnk" data-act="${esc(b)}">Actualizar ${esc(NOMBRE[b] || b)}</button>` : '<div class="d" style="color:var(--mut);font-size:12.5px;padding-top:6px">Este banco todavía no tiene robot.</div>'}
+      </div>` : ''}
+    </div>`;
+  }).join('') || '<div class="vacio">No hay cuentas cargadas.</div>';
+}
+
+async function cargar() {
+  if (DEMO) {
+    const h = new Date().toISOString(), ayer = new Date(Date.now() - 864e5).toISOString();
+    datos = [
+      { id: 1, banco: 'Credicoop', sociedad: 'Empresa de ejemplo', nro_cuenta: '0001', descripcion: 'CC $', moneda: 'ARS', acuerdo: 500000, saldo: 1000000, actualizado: h },
+      { id: 2, banco: 'Credicoop', sociedad: 'Empresa de ejemplo', nro_cuenta: '0002', descripcion: 'USD', moneda: 'USD', acuerdo: 0, saldo: 1000, actualizado: h },
+      { id: 3, banco: 'BPN', sociedad: 'Empresa de ejemplo', nro_cuenta: '0003', descripcion: 'CC $', moneda: 'ARS', acuerdo: 0, saldo: -200000, actualizado: ayer },
+    ];
+  } else {
+    const { data, error } = await sb.from('v_saldos').select('*');
+    if (error) { aviso('No pude leer los saldos: ' + error.message, 'mal'); return; }
+    datos = data || [];
+  }
+  pintar();
+}
+
+function aviso(t, clase) { const e = $('estado'); e.className = 'estado on ' + (clase || ''); e.textContent = t; }
+
+async function llamar(metodo, cuerpo) {
+  const { data, error } = await sb.functions.invoke('actualizar', { method: metodo, body: cuerpo });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (e) {} throw new Error(m); }
+  return data;
+}
+
+async function actualizar(banco) {
+  if (DEMO) { aviso('En el ejemplo no se actualiza: falta conectar la base.'); return; }
+  const que = banco === 'todos' ? 'todos los bancos' : (NOMBRE[banco] || banco);
+  $('actTodo').disabled = true;
+  aviso(`Pidiendo actualización de ${que}…`);
+  try {
+    await llamar('POST', { banco: banco === 'todos' ? 'todos' : ROBOT[banco], cuenta: '' });
+    aviso(`Actualizando ${que}. Tarda entre 1 y 3 minutos; podés cerrar la app.`);
+    vigilar(true);
+  } catch (e) { $('actTodo').disabled = false; aviso('No se pudo pedir: ' + e.message, 'mal'); }
+}
+
+// Mira cada 10 segundos cómo va la corrida en GitHub y avisa cuando termina.
+function vigilar(pedido) {
+  clearInterval(sondeo);
+  let vueltas = 0, vio = !!pedido;
+  const mirar = async () => {
+    vueltas++;
+    try {
+      const runs = await llamar('GET');
+      if (runs.some((r) => r.estado !== 'completed')) { vio = true; $('actTodo').disabled = true; aviso('Actualizando…'); return; }
+      if (pedido && vueltas < 3) return;          // GitHub tarda unos segundos en mostrar la corrida nueva
+      clearInterval(sondeo); $('actTodo').disabled = false;
+      if (!vio) return;
+      await cargar();
+      const u = runs[0], malos = ((u && u.bancos) || []).filter((j) => j.resultado !== 'success').map((j) => NOMBRE[j.banco] || j.banco);
+      if (u && u.resultado === 'success') aviso('Listo, saldos actualizados.', 'bien');
+      else aviso('Terminó con fallas' + (malos.length ? ' en: ' + malos.join(', ') : '') + '. Las cuentas que no se leyeron quedan en amarillo.', 'mal');
+    } catch (e) { if (vueltas > 40) { clearInterval(sondeo); $('actTodo').disabled = false; aviso('No pude ver el estado: ' + e.message, 'mal'); } }
+  };
+  setTimeout(mirar, pedido ? 6000 : 500); sondeo = setInterval(mirar, 10000);
+}
+
+async function cambiarAcuerdo(id) {
+  const c = datos.find((x) => String(x.id) === String(id)); if (!c) return;
+  const t = prompt(`Acuerdo de ${c.sociedad} ${c.nro_cuenta} (en pesos, sin puntos):`, String(Math.round(c.acuerdo || 0)));
+  if (t === null) return;
+  const n = Number(String(t).replace(/\./g, '').replace(',', '.'));
+  if (!isFinite(n) || n < 0) { aviso('Ese importe no es válido.', 'mal'); return; }
+  if (!DEMO) { const { error } = await sb.from('cuentas').update({ acuerdo: n }).eq('id', c.id); if (error) { aviso('No se pudo guardar: ' + error.message, 'mal'); return; } }
+  c.acuerdo = n; pintar();
+}
+
+function excel() {
+  const filas = datos.filter((c) => !soc || c.sociedad === soc).map((c) => ({
+    Banco: NOMBRE[c.banco] || c.banco, Empresa: c.sociedad, Cuenta: c.nro_cuenta, Detalle: c.descripcion || '', Moneda: c.moneda,
+    Saldo: c.saldo == null ? '' : Number(c.saldo), Acuerdo: Number(c.acuerdo || 0),
+    Disponible: c.saldo == null ? '' : Number(c.saldo) + Number(c.acuerdo || 0), Actualizado: c.actualizado ? new Date(c.actualizado).toLocaleString('es-AR') : '' }));
+  const hoja = XLSX.utils.json_to_sheet(filas); hoja['!cols'] = [14, 16, 12, 18, 8, 16, 16, 16, 18].map((w) => ({ wch: w }));
+  const libro = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(libro, hoja, 'Saldos');
+  XLSX.writeFile(libro, `Saldos Global Fresh ${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+
+function mostrar(logueado) { $('login').hidden = logueado; $('app').hidden = !logueado; }
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.abrir) { const b = t.dataset.abrir; abiertos.has(b) ? abiertos.delete(b) : abiertos.add(b); try { localStorage.setItem('abiertos', JSON.stringify([...abiertos])); } catch (x) {} pintar(); }
+  else if (t.dataset.modo) { modo = t.dataset.modo; try { localStorage.setItem('modo', modo); } catch (x) {} pintar(); }
+  else if (t.dataset.act) actualizar(t.dataset.act);
+  else if (t.dataset.acu) cambiarAcuerdo(t.dataset.acu);
+});
+$('soc').onchange = (e) => { soc = e.target.value; try { localStorage.setItem('soc', soc); } catch (x) {} pintar(); };
+$('actTodo').onclick = () => actualizar('todos');
+$('excel').onclick = excel;
+$('salir').onclick = async () => { if (!DEMO) await sb.auth.signOut(); mostrar(DEMO); };
+$('fLogin').onsubmit = async (e) => {
+  e.preventDefault(); $('errLogin').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('mail').value.trim(), password: $('pass').value });
+  if (error) { $('errLogin').textContent = 'Mail o clave incorrectos.'; return; }
+  $('pass').value = '';
+};
+
+(async () => {
+  if (DEMO) { $('demo').hidden = false; mostrar(true); await cargar(); return; }
+  sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
+})();
+</script>
+</body>
+</html>
