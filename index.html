@@ -151,7 +151,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18o';
+const BUILD = '2026-12-18p';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -261,8 +261,10 @@ function rubroDe(m) {
 // Regla: misma cuenta y mismo importe con fecha a no más de 10 días (el asiento más cercano); los cheques, por número e importe.
 // Cada asiento se usa una sola vez. La tabla la carga Claude cuando Leo pide actualizar (herramientas/armar_conta.py).
 let conta = null;      // id de movimiento -> [sección, rubro, detalle]
-async function cargarConta() {
-  if (conta) return; conta = new Map();
+let contaP = null;     // carga en curso: si dos pedidos llegan juntos, los dos esperan la misma
+function cargarConta() { return contaP || (contaP = cargarConta1()); }
+async function cargarConta1() {
+  conta = new Map();
   if (DEMO) return;
   const todo = async (q) => { let f = []; for (let i = 0; i < 30000; i += 1000) { const { data, error } = await q().range(i, i + 999); if (error) throw new Error(error.message); f = f.concat(data || []); if (!data || data.length < 1000) break; } return f; };
   try {
@@ -445,7 +447,7 @@ function pintarPos() {
 }
 
 async function cargar() {
-  conta = null;      // se vuelve a cruzar con la contabilidad
+  conta = null; contaP = null;      // se vuelve a cruzar con la contabilidad
   if (DEMO) {
     const h = new Date().toISOString(), ayer = new Date(Date.now() - 864e5).toISOString();
     datos = [
@@ -580,6 +582,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18o"></script>
+<script src="claves.js?v=2026-12-18p"></script>
 </body>
 </html>
