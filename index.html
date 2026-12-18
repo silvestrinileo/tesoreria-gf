@@ -3,50 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d1b16">
+<meta name="theme-color" content="#0f1720">
 <title>Tesorería Global Fresh</title>
 <style>
-  :root { --bg:#0d1b16; --card:#14261f; --line:#24392f; --ink:#eaf3ee; --mut:#8fa69a; --pos:#5fd39a; --neg:#ff7b72; --warn:#f2c14e; --pri:#2f9e6b; }
+  :root { --bg:#0f1720; --card:#18232e; --line:#263545; --ink:#f2f6fa; --mut:#93a4b5; --acc:#5fb4e6; --pos:#58d6a0; --neg:#ff7d74; --warn:#f2c14e; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 14px 14px 60px; }
-  h1 { font-size: 18px; margin: 0; }
-  header { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px 14px 70px; }
   button { font: inherit; cursor: pointer; }
+  h1 { font-size: 24px; margin: 0; letter-spacing: -.2px; }
+  .sub { color: var(--mut); font-size: 13.5px; margin: 2px 0 12px; }
+  header { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .lnk { background:none; border:0; color:var(--acc); padding:4px 0; font-size:13px; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:4px; margin-bottom:12px; }
+  .tabs button { border:0; background:transparent; color:var(--mut); padding:9px; border-radius:9px; font-weight:600; }
+  .tabs button[aria-pressed=true] { background:var(--line); color:var(--ink); }
+  .rot { color:var(--mut); font-size:11.5px; font-weight:700; letter-spacing:.9px; text-transform:uppercase; }
+  .sec { margin:16px 2px 8px; }
+  .al { font-size:13.5px; color:var(--mut); margin-bottom:8px; } .al b { color:var(--ink); }
+  .btnA { width:100%; border:0; background:var(--acc); color:#0c1a26; border-radius:12px; padding:13px; font-weight:700; font-size:15.5px; margin-bottom:12px; }
+  .btnA:disabled { opacity:.6; cursor:default; }
   .btn { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:9px 14px; font-weight:600; }
-  .btn.pri { background:var(--pri); border-color:var(--pri); color:#fff; }
-  .btn:disabled { opacity:.55; cursor:default; }
-  .lnk { background:none; border:0; color:var(--pos); padding:4px 0; font-size:13px; }
-  .total { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:12px; }
-  .total small { color:var(--mut); display:block; }
-  .total b { font-size:30px; font-variant-numeric: tabular-nums; }
-  .total .usd { color:var(--mut); font-size:13px; margin-top:4px; }
-  .barra { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
-  .seg { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
-  .seg button { border:0; background:transparent; color:var(--mut); padding:8px 12px; }
-  .seg button[aria-pressed=true] { background:var(--line); color:var(--ink); font-weight:600; }
-  select { background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font:inherit; }
+  .card { background:var(--card); border:1px solid var(--line); border-left:3px solid var(--acc); border-radius:14px; padding:14px 16px; }
+  .card .n { font-size:30px; font-weight:800; letter-spacing:-.5px; font-variant-numeric: tabular-nums; line-height:1.15; margin-top:6px; }
+  .card .n.ch { font-size:21px; }
+  .card .d { color:var(--mut); font-size:13px; margin-top:3px; } .card .d b { color:var(--ink); }
+  .grid { display:grid; gap:8px; margin-top:8px; } .g3 { grid-template-columns:repeat(3, 1fr); } .g2 { grid-template-columns:repeat(2, 1fr); } .g4 { grid-template-columns:repeat(4, 1fr); }
+  @media (max-width:520px) { .g3 .card, .g4 .card { padding:12px 10px; } .g3 .n.ch, .g4 .n.ch { font-size:17px; } .g4 { grid-template-columns:repeat(2, 1fr); } }
+  .un { margin-bottom:8px; padding:0; overflow:hidden; }
+  .unh { width:100%; background:none; border:0; color:var(--ink); text-align:left; padding:14px 16px; display:block; }
+  .cuentas { border-top:1px solid var(--line); padding:2px 16px 10px; }
+  .cta { display:grid; grid-template-columns: 1fr auto; gap:2px 10px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .cta:last-of-type { border-bottom:0; }
+  .cta .t { font-weight:600; } .cta .m { color:var(--mut); font-size:12.5px; }
+  .cta .v { text-align:right; font-variant-numeric: tabular-nums; font-weight:700; }
+  .neg { color:var(--neg); } .pos { color:var(--pos); } .vieja { color:var(--warn) !important; }
+  .acu { background:none; border:0; border-bottom:1px dashed var(--mut); color:var(--mut); font-size:12.5px; padding:0; }
   .estado { display:none; border:1px solid var(--line); border-radius:10px; padding:9px 12px; margin-bottom:12px; font-size:13.5px; color:var(--mut); }
   .estado.on { display:block; } .estado.bien { border-color:var(--pos); color:var(--pos); } .estado.mal { border-color:var(--neg); color:var(--neg); }
-  .banco { background:var(--card); border:1px solid var(--line); border-radius:14px; margin-bottom:10px; overflow:hidden; }
-  .bhead { width:100%; display:flex; justify-content:space-between; align-items:center; gap:10px; background:none; border:0; color:var(--ink); padding:13px 16px; text-align:left; }
-  .bhead .n { font-weight:700; } .bhead .t { display:block; color:var(--mut); font-size:12.5px; font-weight:400; }
-  .bhead .v { font-weight:700; font-variant-numeric: tabular-nums; white-space:nowrap; }
-  .cuentas { border-top:1px solid var(--line); padding:4px 16px 10px; }
-  .cta { display:grid; grid-template-columns: 1fr auto; gap:2px 10px; padding:9px 0; border-bottom:1px solid var(--line); }
-  .cta:last-of-type { border-bottom:0; }
-  .cta .d { color:var(--mut); font-size:12.5px; }
-  .cta .v { text-align:right; font-variant-numeric: tabular-nums; font-weight:600; }
-  .neg { color:var(--neg); } .vieja { color:var(--warn); }
-  .acu { background:none; border:0; border-bottom:1px dashed var(--mut); color:var(--mut); font-size:12.5px; padding:0; }
-  .vacio { color:var(--mut); text-align:center; padding:30px 10px; }
+  select, .inp { width:100%; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:11px 10px; font:inherit; font-weight:600; }
+  .fil { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  .dia { display:flex; justify-content:space-between; gap:10px; margin:14px 2px 6px; font-size:12.5px; color:var(--mut); font-weight:700; letter-spacing:.5px; text-transform:uppercase; }
+  .lista { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:2px 14px; }
+  .mov { display:grid; grid-template-columns:1fr auto; gap:8px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
+  .mov:last-child { border-bottom:0; } .mov .m { color:var(--mut); font-size:12px; }
+  .mov .v { font-weight:700; font-variant-numeric: tabular-nums; white-space:nowrap; }
+  .vacio { color:var(--mut); text-align:center; padding:26px 10px; }
   .demo { background:#3a2f12; border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:8px 12px; margin-bottom:12px; font-size:13px; }
   #login form { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; display:grid; gap:10px; max-width:360px; margin:60px auto; }
-  #login input { background:#0a1511; color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:11px; font:inherit; }
+  #login input { background:#0b131b; color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:11px; font:inherit; }
   #login .err { color:var(--neg); font-size:13px; min-height:18px; }
-  .movs { grid-column:1/-1; background:#0f1d18; border-radius:10px; padding:8px 10px; margin-top:6px; }
-  .mov { display:grid; grid-template-columns:1fr auto; gap:8px; padding:6px 0; border-top:1px solid var(--line); font-size:13px; }
-  .mov .v { font-weight:600; font-variant-numeric: tabular-nums; white-space:nowrap; }
   [hidden] { display:none !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -56,172 +62,212 @@
 <main>
   <section id="login" hidden>
     <form id="fLogin">
-      <h1>Tesorería Global Fresh</h1>
+      <h1>Tesorería</h1>
       <input id="mail" type="email" placeholder="Mail" autocomplete="username" required>
       <input id="pass" type="password" placeholder="Clave de la app" autocomplete="current-password" required>
-      <button class="btn pri" type="submit">Entrar</button>
+      <button class="btnA" type="submit" style="margin:0">Entrar</button>
       <div class="err" id="errLogin" role="alert"></div>
     </form>
   </section>
 
   <section id="app" hidden>
     <header>
-      <h1>Tesorería Global Fresh</h1>
-      <button class="lnk" id="salir">Salir</button>
+      <div><h1>Tesorería al día</h1><div class="sub">Global Fresh · saldos y movimientos bancarios</div></div>
+      <div style="display:flex;gap:12px"><button class="lnk" id="salir">Salir</button></div>
     </header>
     <div class="demo" id="demo" hidden>Datos de ejemplo: la app todavía no está conectada a la base.</div>
-    <div class="total">
-      <small id="totTit">Saldo total en pesos</small>
-      <b id="tot">—</b>
-      <div class="usd" id="totUsd"></div>
-    </div>
-    <div class="barra">
-      <button class="btn pri" id="actTodo">Actualizar</button>
-      <span class="seg" role="group" aria-label="Qué mostrar">
-        <button data-modo="saldo" aria-pressed="true">Saldo</button>
-        <button data-modo="disp" aria-pressed="false">Disponible</button>
-      </span>
-      <select id="soc" aria-label="Empresa"></select>
-      <button class="btn" id="excel">Excel</button>
+    <div class="tabs" role="group" aria-label="Pantalla">
+      <button data-vista="saldos" aria-pressed="true">Saldos</button>
+      <button data-vista="movs" aria-pressed="false">Movimientos</button>
     </div>
     <div class="estado" id="estado" role="status"></div>
-    <div id="lista"></div>
+
+    <div id="vSaldos">
+      <div class="al" id="alDia"></div>
+      <button class="btnA" id="actTodo">Actualizar saldos</button>
+      <div id="totales"></div>
+      <div class="rot sec">Unidades de negocio</div>
+      <div id="lista"></div>
+      <div style="margin-top:12px"><button class="btn" id="excel">Descargar Excel</button></div>
+    </div>
+
+    <div id="vMovs" hidden>
+      <div class="rot" style="margin:0 2px 6px">Período</div>
+      <div class="fil">
+        <select id="mPer" aria-label="Período"><option value="mes">Mes en curso</option><option value="ant">Meses anteriores</option></select>
+        <select id="mMes" aria-label="Mes" hidden></select>
+      </div>
+      <div class="rot" style="margin:8px 2px 6px">Unidad y cuenta</div>
+      <div class="fil">
+        <select id="mUni" aria-label="Unidad de negocio"></select>
+        <select id="mCta" aria-label="Cuenta"></select>
+      </div>
+      <div id="mRes"></div>
+      <div id="mLista"></div>
+    </div>
   </section>
 </main>
 
 <script>
-// ───────────── Configuración: completar al conectar con Supabase ─────────────
+// ───────────── Configuración ─────────────
 // La llave "publishable" es pública a propósito: los permisos los controla la base (solo usuarios habilitados).
 const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
-// ─────────────────────────────────────────────────────────────────────────────
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18a';
+const BUILD = '2026-12-18b';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
-const ORDEN = ['Credicoop', 'BPN', 'Nacion', 'Galicia', 'Macro', 'Santander', 'Frances', 'Chubut', 'Hipotecario'];
-const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };
-const ROBOT = { Credicoop: 'credicoop' };        // bancos que ya tienen robot (sumar acá cada uno nuevo)
-// Regla del total (la misma de la app de farmacias): en BPN y Credicoop un disponible negativo resta;
+const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
+const ROBOT = { Credicoop: 'credicoop' };                                // bancos que ya tienen robot (sumar acá cada uno nuevo)
+const UNIDAD = { GF: 'GF', MC: 'MC' };                                    // nombre a mostrar de cada unidad de negocio
+// Regla del disponible (la misma de la app de farmacias): en BPN y Credicoop un disponible negativo resta;
 // en los demás bancos un disponible negativo cuenta 0.
 const RESTA_NEG = new Set(['BPN', 'Credicoop']);
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const plata = (n, d = 0) => Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
+// Importes grandes en millones, como en el informe de ventas: $ 1.296,0 M
+const mill = (n) => { n = Number(n || 0); return Math.abs(n) >= 1e6 ? (n < 0 ? '-' : '') + '$' + plata(Math.abs(n) / 1e6, 1) + ' M' : (n < 0 ? '-' : '') + '$' + plata(Math.abs(n)); };
+const pesos = (n) => (Number(n) < 0 ? '-' : '') + '$ ' + plata(Math.abs(Number(n || 0)));
 const esHoy = (t) => t && new Date(t).toDateString() === new Date().toDateString();
 const hora = (t) => { if (!t) return 'sin datos'; const d = new Date(t);
-  return (esHoy(t) ? 'hoy ' : d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ') + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }); };
+  return (esHoy(t) ? 'hoy ' : d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ') + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }); };
+const hoyISO = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+const usd = (c) => c.moneda === 'USD';
+const uni = (c) => c.unidad || 'Sin unidad';
 
-let datos = [], modo = 'saldo', soc = '', abiertos = new Set(), sondeo = null;
-let movCta = null, movFilas = null, movTodo = false;   // movimientos de la cuenta abierta
-try { modo = localStorage.getItem('modo') || 'saldo'; soc = localStorage.getItem('soc') || ''; abiertos = new Set(JSON.parse(localStorage.getItem('abiertos') || '[]')); } catch (e) {}
+let datos = [], vista = 'saldos', abiertos = new Set(), sondeo = null;
+let mov = { per: 'mes', mes: '', uni: '', cta: '', filas: null, pedido: 0, meses: null };
+try { vista = localStorage.getItem('vista') || 'saldos'; abiertos = new Set(JSON.parse(localStorage.getItem('abiertas') || '[]')); } catch (e) {}
 
-const valor = (c) => c.saldo == null ? null : (modo === 'disp' ? Number(c.saldo) + Number(c.acuerdo || 0) : Number(c.saldo));
-function enTotal(c) {
-  const v = valor(c); if (v == null) return 0;
-  return (modo === 'disp' && v < 0 && !RESTA_NEG.has(c.banco)) ? 0 : v;
+const disp = (c) => { const v = Number(c.saldo) + Number(c.acuerdo || 0); return (v < 0 && !RESTA_NEG.has(c.banco)) ? 0 : v; };
+function sumas(cs) {
+  const ars = cs.filter((c) => !usd(c) && c.saldo != null), us = cs.filter((c) => usd(c) && c.saldo != null);
+  return { saldo: ars.reduce((a, c) => a + Number(c.saldo), 0), disp: ars.reduce((a, c) => a + disp(c), 0),
+    acu: cs.filter((c) => !usd(c)).reduce((a, c) => a + Number(c.acuerdo || 0), 0), usd: us.reduce((a, c) => a + Number(c.saldo), 0), hayUsd: us.length > 0 };
 }
 
+// ── Solapa Saldos ──
 function pintar() {
-  const socs = [...new Set(datos.map((c) => c.sociedad))].sort();
-  if (soc && !socs.includes(soc)) soc = '';
-  $('soc').innerHTML = '<option value="">Todas las empresas</option>' + socs.map((s) => `<option${s === soc ? ' selected' : ''}>${esc(s)}</option>`).join('');
-  $('soc').hidden = socs.length < 2;
-  document.querySelectorAll('[data-modo]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.modo === modo));
-  const ver = datos.filter((c) => !soc || c.sociedad === soc);
-  const ars = ver.filter((c) => c.moneda !== 'USD'), usd = ver.filter((c) => c.moneda === 'USD');
-  $('totTit').textContent = (modo === 'disp' ? 'Disponible total en pesos (saldo + acuerdo)' : 'Saldo total en pesos');
-  $('tot').textContent = '$ ' + plata(ars.reduce((a, c) => a + enTotal(c), 0));
-  $('tot').className = ars.reduce((a, c) => a + enTotal(c), 0) < 0 ? 'neg' : '';
-  $('totUsd').textContent = usd.length ? 'Dólares: USD ' + plata(usd.reduce((a, c) => a + Number(c.saldo || 0), 0), 2) + ' (no se suman al total)' : '';
-  const bancos = [...new Set(ver.map((c) => c.banco))].sort((a, b) => (ORDEN.indexOf(a) + 99) % 99 - (ORDEN.indexOf(b) + 99) % 99 || a.localeCompare(b));
-  $('lista').innerHTML = bancos.map((b) => {
-    const cs = ver.filter((c) => c.banco === b);
-    const tot = cs.filter((c) => c.moneda !== 'USD').reduce((a, c) => a + enTotal(c), 0);
-    const ult = cs.map((c) => c.actualizado).filter(Boolean).sort().pop();
-    const abierto = abiertos.has(b);
-    return `<div class="banco">
-      <button class="bhead" data-abrir="${esc(b)}" aria-expanded="${abierto}">
-        <span class="n">${esc(NOMBRE[b] || b)}<span class="t ${ult && !esHoy(ult) ? 'vieja' : ''}">${cs.length} cuenta${cs.length > 1 ? 's' : ''} · ${esc(hora(ult))}</span></span>
-        <span class="v ${tot < 0 ? 'neg' : ''}">$ ${plata(tot)}</span>
+  document.querySelectorAll('[data-vista]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.vista === vista));
+  $('vSaldos').hidden = vista !== 'saldos'; $('vMovs').hidden = vista !== 'movs';
+  const ult = datos.map((c) => c.actualizado).filter(Boolean).sort().pop();
+  $('alDia').innerHTML = ult ? `Datos de los bancos al <b>${esc(hora(ult))}</b>` : 'Todavía no hay saldos leídos.';
+  const t = sumas(datos);
+  $('totales').innerHTML = `<div class="card"><div class="rot">Saldo total en pesos</div><div class="n ${t.saldo < 0 ? 'neg' : ''}">${mill(t.saldo)}</div>
+      <div class="d">${datos.length} cuenta${datos.length === 1 ? '' : 's'} · ${pesos(t.saldo)}</div></div>
+    <div class="grid g3">
+      <div class="card"><div class="rot">Disponible</div><div class="n ch ${t.disp < 0 ? 'neg' : ''}">${mill(t.disp)}</div><div class="d">saldo + acuerdos</div></div>
+      <div class="card"><div class="rot">Acuerdos</div><div class="n ch">${mill(t.acu)}</div><div class="d">descubierto acordado</div></div>
+      <div class="card"><div class="rot">Dólares</div><div class="n ch">${t.hayUsd ? 'USD ' + plata(t.usd, 2) : '—'}</div><div class="d">no se suman al total</div></div>
+    </div>`;
+  const unidades = [...new Set(datos.map(uni))].sort();
+  $('lista').innerHTML = unidades.map((u) => {
+    const cs = datos.filter((c) => uni(c) === u), s = sumas(cs), abierta = abiertos.has(u);
+    const uu = cs.map((c) => c.actualizado).filter(Boolean).sort().pop();
+    return `<div class="card un">
+      <button class="unh" data-abrir="${esc(u)}" aria-expanded="${abierta}">
+        <div class="rot">${esc(UNIDAD[u] || u)}</div>
+        <div class="n ${s.saldo < 0 ? 'neg' : ''}">${mill(s.saldo)}</div>
+        <div class="d">Disponible <b>${mill(s.disp)}</b>${s.hayUsd ? ` · USD <b>${plata(s.usd, 2)}</b>` : ''}</div>
+        <div class="d ${uu && !esHoy(uu) ? 'vieja' : ''}">${cs.length} cuenta${cs.length > 1 ? 's' : ''} · ${esc(hora(uu))} · ${abierta ? 'ocultar' : 'ver cuentas'}</div>
       </button>
-      ${abierto ? `<div class="cuentas">
-        ${cs.map((c) => { const v = valor(c), u = c.moneda === 'USD';
-          return `<div class="cta">
-            <div>${esc(c.sociedad)} · ${esc(c.nro_cuenta)}</div>
-            <div class="v ${v < 0 ? 'neg' : ''}">${v == null ? '—' : (u ? 'USD ' + plata(c.saldo, 2) : '$ ' + plata(v))}</div>
-            <div class="d">${esc(c.descripcion || '')}${u ? '' : ` · <button class="acu" data-acu="${c.id}">acuerdo $ ${plata(c.acuerdo)}</button>`}</div>
-            <div class="d ${c.actualizado && !esHoy(c.actualizado) ? 'vieja' : ''}" style="text-align:right">${esc(hora(c.actualizado))}</div>
-            <div style="grid-column:1/-1"><button class="lnk" data-mov="${c.id}">${String(movCta) === String(c.id) ? 'Ocultar movimientos' : 'Movimientos de hoy'}</button></div>
-            ${movsHtml(c)}
-          </div>`; }).join('')}
-        ${ROBOT[b] ? `<button class="lnk" data-act="${esc(b)}">Actualizar ${esc(NOMBRE[b] || b)}</button>` : '<div class="d" style="color:var(--mut);font-size:12.5px;padding-top:6px">Este banco todavía no tiene robot.</div>'}
-      </div>` : ''}
+      ${abierta ? `<div class="cuentas">${cs.map((c) => `<div class="cta">
+          <div class="t">${esc(NOMBRE[c.banco] || c.banco)} · ${esc(c.nro_cuenta)}</div>
+          <div class="v ${Number(c.saldo) < 0 ? 'neg' : ''}">${c.saldo == null ? '—' : (usd(c) ? 'USD ' + plata(c.saldo, 2) : pesos(c.saldo))}</div>
+          <div class="m">${esc(c.descripcion || '')}${usd(c) ? '' : ` · <button class="acu" data-acu="${c.id}">acuerdo $ ${plata(c.acuerdo)}</button>`}</div>
+          <div class="m ${c.actualizado && !esHoy(c.actualizado) ? 'vieja' : ''}" style="text-align:right">${esc(hora(c.actualizado))}</div>
+          <div style="grid-column:1/-1"><button class="lnk" data-vermov="${c.id}">Ver movimientos</button></div>
+        </div>`).join('')}</div>` : ''}
     </div>`;
   }).join('') || '<div class="vacio">No hay cuentas cargadas.</div>';
+  if (vista === 'movs') pintarMovs();
 }
 
-// ── Movimientos de una cuenta (los guarda el robot en cada actualización; últimos 10 días) ──
-const hoyISO = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
-function movsHtml(c) {
-  if (String(movCta) !== String(c.id)) return '';
-  const u = c.moneda === 'USD' ? 'USD ' : '$ ';
-  let cuerpo;
-  if (!movFilas) cuerpo = '<div class="d">Cargando…</div>';
-  else if (!movFilas.length) cuerpo = `<div class="d">${movTodo ? 'Sin movimientos en los últimos 10 días.' : 'Sin movimientos hoy (hasta la última actualización).'}</div>`;
-  else {
-    const deb = movFilas.reduce((a, m) => a + Number(m.debito || 0), 0), cre = movFilas.reduce((a, m) => a + Number(m.credito || 0), 0);
-    cuerpo = `<div class="d">${movFilas.length} movimiento${movFilas.length > 1 ? 's' : ''} · entró ${u}${plata(cre)} · salió ${u}${plata(deb)}</div>`
-      + movFilas.map((m) => `<div class="mov">
-          <div>${movTodo ? esc(m.fecha.slice(8, 10) + '/' + m.fecha.slice(5, 7)) + ' · ' : ''}${esc(m.concepto)}${m.comprobante ? ` <span class="d" style="color:var(--mut)">${esc(m.comprobante)}</span>` : ''}</div>
-          <div class="v ${Number(m.debito) > 0 ? 'neg' : ''}">${Number(m.debito) > 0 ? '-' + plata(m.debito, 2) : plata(m.credito, 2)}</div>
-        </div>`).join('');
-  }
-  return `<div class="movs">${cuerpo}<div><button class="lnk" data-movtodo="${c.id}">${movTodo ? 'Ver solo hoy' : 'Ver últimos 10 días'}</button></div></div>`;
-}
-async function abrirMovs(id, todo) {
-  movCta = id; movTodo = !!todo; movFilas = null; pintar();
-  if (DEMO) {
-    const d = hoyISO(), a = new Date(Date.now() - 864e5).toLocaleDateString('sv-SE');
-    const ej = [{ fecha: d, concepto: 'Transferencia recibida', comprobante: '000122', debito: 0, credito: 250000, saldo: 0 }, { fecha: d, concepto: 'Pago a proveedor', comprobante: '000121', debito: 80000, credito: 0, saldo: 0 }, { fecha: a, concepto: 'Comisión', comprobante: '000120', debito: 1500, credito: 0, saldo: 0 }];
-    movFilas = todo ? ej : ej.filter((m) => m.fecha === d); pintar(); return;
-  }
-  let q = sb.from('movimientos').select('fecha,concepto,comprobante,debito,credito,saldo').eq('cuenta_id', id)
-    .order('fecha', { ascending: false }).order('id', { ascending: false }).limit(1000);
-  if (!todo) q = q.eq('fecha', hoyISO());
-  const { data, error } = await q;
-  if (String(movCta) !== String(id)) return;      // mientras tanto abrieron otra cuenta
-  if (error) aviso('No pude leer los movimientos: ' + error.message, 'mal');
-  movFilas = error ? [] : (data || []); pintar();
+// ── Solapa Movimientos ──
+const rangoMes = (am) => { const [a, m] = am.split('-').map(Number); return [am + '-01', am + '-' + String(new Date(a, m, 0).getDate()).padStart(2, '0')]; };
+const nomMes = (am) => { const [a, m] = am.split('-').map(Number); return MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1) + ' ' + a; };
+function ctasMov() { return datos.filter((c) => (!mov.uni || uni(c) === mov.uni) && (mov.cta ? String(c.id) === String(mov.cta) : !usd(c))); }
+
+function pintarMovs() {
+  const unidades = [...new Set(datos.map(uni))].sort();
+  if (mov.uni && !unidades.includes(mov.uni)) mov.uni = '';
+  const deUni = datos.filter((c) => !mov.uni || uni(c) === mov.uni);
+  if (mov.cta && !deUni.some((c) => String(c.id) === String(mov.cta))) mov.cta = '';
+  $('mPer').value = mov.per;
+  $('mUni').innerHTML = '<option value="">Todas las unidades</option>' + unidades.map((u) => `<option value="${esc(u)}"${u === mov.uni ? ' selected' : ''}>${esc(UNIDAD[u] || u)}</option>`).join('');
+  $('mCta').innerHTML = '<option value="">Todas las cuentas en pesos</option>' + deUni.map((c) => `<option value="${c.id}"${String(c.id) === String(mov.cta) ? ' selected' : ''}>${esc((NOMBRE[c.banco] || c.banco) + ' ' + c.nro_cuenta + (usd(c) ? ' (USD)' : ''))}</option>`).join('');
+  const sel = $('mMes'); sel.hidden = mov.per !== 'ant';
+  if (mov.per === 'ant') sel.innerHTML = (mov.meses || []).map((m) => `<option value="${m}"${m === mov.mes ? ' selected' : ''}>${esc(nomMes(m))}</option>`).join('') || '<option value="">Sin meses anteriores cargados</option>';
+  const f = mov.filas, mon = mov.cta && usd(datos.find((c) => String(c.id) === String(mov.cta)) || {}) ? 'USD ' : '$ ';
+  if (!f) { $('mRes').innerHTML = ''; $('mLista').innerHTML = '<div class="vacio">Cargando movimientos…</div>'; return; }
+  const cre = f.reduce((a, m) => a + Number(m.credito || 0), 0), deb = f.reduce((a, m) => a + Number(m.debito || 0), 0);
+  const fm = (n) => mon === '$ ' ? mill(n) : 'USD ' + plata(n, 2);
+  $('mRes').innerHTML = `<div class="grid g4" style="margin-top:4px">
+      <div class="card"><div class="rot">Entró</div><div class="n ch pos">${fm(cre)}</div></div>
+      <div class="card"><div class="rot">Salió</div><div class="n ch neg">${fm(deb)}</div></div>
+      <div class="card"><div class="rot">Neto</div><div class="n ch ${cre - deb < 0 ? 'neg' : ''}">${fm(cre - deb)}</div></div>
+      <div class="card"><div class="rot">Movimientos</div><div class="n ch">${plata(f.length)}</div></div>
+    </div>`;
+  if (!f.length) { $('mLista').innerHTML = `<div class="vacio">${mov.per === 'ant' && !(mov.meses || []).length ? 'Todavía no hay meses anteriores cargados.' : 'Sin movimientos en este período (hasta la última actualización).'}</div>`; return; }
+  const porCta = Object.fromEntries(datos.map((c) => [c.id, c])), dias = [];
+  for (const m of f) { if (!dias.length || dias[dias.length - 1].f !== m.fecha) dias.push({ f: m.fecha, ms: [] }); dias[dias.length - 1].ms.push(m); }
+  $('mLista').innerHTML = dias.map((d) => {
+    const n = d.ms.reduce((a, m) => a + Number(m.credito || 0) - Number(m.debito || 0), 0);
+    return `<div class="dia"><span>${esc(d.f.slice(8, 10) + '/' + d.f.slice(5, 7))} · ${d.ms.length} mov.</span><span class="${n < 0 ? 'neg' : 'pos'}">${mon}${plata(n)}</span></div>
+      <div class="lista">${d.ms.map((m) => { const c = porCta[m.cuenta_id] || {};
+        return `<div class="mov"><div>${esc(m.concepto)}<div class="m">${mov.cta ? '' : esc((NOMBRE[c.banco] || c.banco || '') + ' ' + (c.nro_cuenta || '')) + ' · '}${esc(m.comprobante || '')}</div></div>
+          <div class="v ${Number(m.debito) > 0 ? 'neg' : 'pos'}">${Number(m.debito) > 0 ? '-' + plata(m.debito, 2) : plata(m.credito, 2)}</div></div>`; }).join('')}</div>`;
+  }).join('');
 }
 
-// ── Versión: si hay una pantalla más nueva publicada, se recarga sola (salvo que estés escribiendo algo) ──
-async function revisarVersion() {
-  try {
-    const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text();
-    const m = t.match(/const BUILD = '([^']+)'/);
-    if (m && m[1] !== BUILD && !document.querySelector('.cv-fondo, #lista form') && sessionStorage.getItem('recargado') !== m[1]) {
-      sessionStorage.setItem('recargado', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]));
+async function cargarMovs() {
+  const pedido = ++mov.pedido; mov.filas = null; pintarMovs();
+  const hoy = hoyISO(), ids = ctasMov().map((c) => c.id);
+  if (mov.per === 'ant' && mov.meses === null) {
+    if (DEMO) mov.meses = [new Date(Date.now() - 32 * 864e5).toLocaleDateString('sv-SE').slice(0, 7)];
+    else { const { data } = await sb.from('movimientos').select('fecha').order('fecha', { ascending: true }).limit(1);
+      const ini = data && data[0] ? data[0].fecha.slice(0, 7) : hoy.slice(0, 7); const l = []; let [a, m] = hoy.slice(0, 7).split('-').map(Number);
+      for (;;) { m--; if (m < 1) { m = 12; a--; } const am = a + '-' + String(m).padStart(2, '0'); if (am < ini) break; l.push(am); }
+      mov.meses = l; }
+    if (!mov.mes || !mov.meses.includes(mov.mes)) mov.mes = mov.meses[0] || '';
+  }
+  const am = mov.per === 'mes' ? hoy.slice(0, 7) : mov.mes;
+  let filas = [];
+  if (am && ids.length) {
+    const [d, h] = rangoMes(am);
+    if (DEMO) filas = [{ cuenta_id: 1, fecha: d.slice(0, 8) + '02', concepto: 'Transferencia recibida', comprobante: '000122', debito: 0, credito: 250000 },
+      { cuenta_id: 1, fecha: d.slice(0, 8) + '02', concepto: 'Pago a proveedor', comprobante: '000121', debito: 80000, credito: 0 },
+      { cuenta_id: 1, fecha: d, concepto: 'Comisión', comprobante: '000120', debito: 1500, credito: 0 }].filter((m) => ids.includes(m.cuenta_id));
+    else for (let desde = 0; desde < 20000; desde += 1000) {      // la base entrega de a 1000 filas
+      const { data, error } = await sb.from('movimientos').select('cuenta_id,fecha,concepto,comprobante,debito,credito').in('cuenta_id', ids)
+        .gte('fecha', d).lte('fecha', h).order('fecha', { ascending: false }).order('id', { ascending: false }).range(desde, desde + 999);
+      if (error) { aviso('No pude leer los movimientos: ' + error.message, 'mal'); break; }
+      filas = filas.concat(data || []); if (!data || data.length < 1000) break;
     }
-  } catch (e) {}
+  }
+  if (pedido !== mov.pedido) return;      // mientras tanto cambiaron el filtro
+  mov.filas = filas; pintarMovs();
 }
 
 async function cargar() {
   if (DEMO) {
     const h = new Date().toISOString(), ayer = new Date(Date.now() - 864e5).toISOString();
     datos = [
-      { id: 1, banco: 'Credicoop', sociedad: 'Empresa de ejemplo', nro_cuenta: '0001', descripcion: 'CC $', moneda: 'ARS', acuerdo: 500000, saldo: 1000000, actualizado: h },
-      { id: 2, banco: 'Credicoop', sociedad: 'Empresa de ejemplo', nro_cuenta: '0002', descripcion: 'USD', moneda: 'USD', acuerdo: 0, saldo: 1000, actualizado: h },
-      { id: 3, banco: 'BPN', sociedad: 'Empresa de ejemplo', nro_cuenta: '0003', descripcion: 'CC $', moneda: 'ARS', acuerdo: 0, saldo: -200000, actualizado: ayer },
+      { id: 1, banco: 'Credicoop', sociedad: 'Ejemplo', unidad: 'GF', nro_cuenta: '0001', descripcion: 'CC $', moneda: 'ARS', acuerdo: 500000, saldo: 1000000, actualizado: h },
+      { id: 2, banco: 'Credicoop', sociedad: 'Ejemplo', unidad: 'GF', nro_cuenta: '0002', descripcion: 'USD', moneda: 'USD', acuerdo: 0, saldo: 1000, actualizado: h },
+      { id: 3, banco: 'BPN', sociedad: 'Ejemplo', unidad: 'MC', nro_cuenta: '0003', descripcion: 'CC $', moneda: 'ARS', acuerdo: 0, saldo: -200000, actualizado: ayer },
     ];
   } else {
     const { data, error } = await sb.from('v_saldos').select('*');
     if (error) { aviso('No pude leer los saldos: ' + error.message, 'mal'); return; }
-    datos = data || [];
+    datos = (data || []).sort((a, b) => (a.banco + a.nro_cuenta).localeCompare(b.banco + b.nro_cuenta));
   }
   pintar();
+  if (vista === 'movs') cargarMovs();
 }
 
 function aviso(t, clase) { const e = $('estado'); e.className = 'estado on ' + (clase || ''); e.textContent = t; }
@@ -270,7 +316,7 @@ function vigilar(pedido) {
 function cambiarAcuerdo(id, boton) {
   const c = datos.find((x) => String(x.id) === String(id)); if (!c || !boton) return;
   const f = document.createElement('form'); f.style.cssText = 'display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap';
-  f.innerHTML = '<input inputmode="numeric" aria-label="Acuerdo en pesos" style="width:140px;background:#0a1511;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit">'
+  f.innerHTML = '<input inputmode="numeric" aria-label="Acuerdo en pesos" style="width:140px;background:#0b131b;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit">'
     + '<button class="lnk" type="submit">Guardar</button><button class="lnk" type="button">Cancelar</button>';
   boton.replaceWith(f);
   const inp = f.querySelector('input'); inp.value = String(Math.round(c.acuerdo || 0)); inp.focus(); inp.select();
@@ -280,32 +326,34 @@ function cambiarAcuerdo(id, boton) {
     const n = Number(inp.value.replace(/[.\s$]/g, '').replace(',', '.'));
     if (inp.value.trim() === '' || !isFinite(n) || n < 0) { aviso('Ese importe no es válido. Escribilo en pesos, sin puntos.', 'mal'); return; }
     if (!DEMO) { const { error } = await sb.from('cuentas').update({ acuerdo: n }).eq('id', c.id); if (error) { aviso('No se pudo guardar: ' + error.message, 'mal'); return; } }
-    c.acuerdo = n; pintar(); aviso(`Acuerdo de ${c.sociedad} ${c.nro_cuenta} guardado: $ ${plata(n)}.`, 'bien');
+    c.acuerdo = n; pintar(); aviso(`Acuerdo de ${NOMBRE[c.banco] || c.banco} ${c.nro_cuenta} guardado: $ ${plata(n)}.`, 'bien');
   };
 }
 
 function excel() {
-  const filas = datos.filter((c) => !soc || c.sociedad === soc).map((c) => ({
-    Banco: NOMBRE[c.banco] || c.banco, Empresa: c.sociedad, Cuenta: c.nro_cuenta, Detalle: c.descripcion || '', Moneda: c.moneda,
+  const filas = datos.map((c) => ({
+    Unidad: UNIDAD[uni(c)] || uni(c), Banco: NOMBRE[c.banco] || c.banco, Cuenta: c.nro_cuenta, Detalle: c.descripcion || '', Moneda: c.moneda,
     Saldo: c.saldo == null ? '' : Number(c.saldo), Acuerdo: Number(c.acuerdo || 0),
     Disponible: c.saldo == null ? '' : Number(c.saldo) + Number(c.acuerdo || 0), Actualizado: c.actualizado ? new Date(c.actualizado).toLocaleString('es-AR') : '' }));
-  const hoja = XLSX.utils.json_to_sheet(filas); hoja['!cols'] = [14, 16, 12, 18, 8, 16, 16, 16, 18].map((w) => ({ wch: w }));
+  const hoja = XLSX.utils.json_to_sheet(filas); hoja['!cols'] = [10, 14, 12, 18, 8, 16, 16, 16, 18].map((w) => ({ wch: w }));
   const libro = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(libro, hoja, 'Saldos');
-  XLSX.writeFile(libro, `Saldos Global Fresh ${new Date().toISOString().slice(0, 10)}.xlsx`);
+  XLSX.writeFile(libro, `Saldos Global Fresh ${hoyISO()}.xlsx`);
 }
 
+function irA(v) { vista = v; try { localStorage.setItem('vista', v); } catch (x) {} pintar(); if (v === 'movs') cargarMovs(); }
 function mostrar(logueado) { $('login').hidden = logueado; $('app').hidden = !logueado; }
 
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
-  if (t.dataset.abrir) { const b = t.dataset.abrir; abiertos.has(b) ? abiertos.delete(b) : abiertos.add(b); try { localStorage.setItem('abiertos', JSON.stringify([...abiertos])); } catch (x) {} pintar(); }
-  else if (t.dataset.modo) { modo = t.dataset.modo; try { localStorage.setItem('modo', modo); } catch (x) {} pintar(); }
-  else if (t.dataset.act) actualizar(t.dataset.act);
+  if (t.dataset.abrir) { const b = t.dataset.abrir; abiertos.has(b) ? abiertos.delete(b) : abiertos.add(b); try { localStorage.setItem('abiertas', JSON.stringify([...abiertos])); } catch (x) {} pintar(); }
+  else if (t.dataset.vista) irA(t.dataset.vista);
   else if (t.dataset.acu) cambiarAcuerdo(t.dataset.acu, t);
-  else if (t.dataset.mov) { if (String(movCta) === t.dataset.mov) { movCta = null; pintar(); } else abrirMovs(t.dataset.mov, false); }
-  else if (t.dataset.movtodo) abrirMovs(t.dataset.movtodo, !movTodo);
+  else if (t.dataset.vermov) { const c = datos.find((x) => String(x.id) === t.dataset.vermov); mov.uni = c ? uni(c) : ''; mov.cta = t.dataset.vermov; mov.per = 'mes'; irA('movs'); window.scrollTo(0, 0); }
 });
-$('soc').onchange = (e) => { soc = e.target.value; try { localStorage.setItem('soc', soc); } catch (x) {} pintar(); };
+$('mPer').onchange = (e) => { mov.per = e.target.value; cargarMovs(); };
+$('mMes').onchange = (e) => { mov.mes = e.target.value; cargarMovs(); };
+$('mUni').onchange = (e) => { mov.uni = e.target.value; mov.cta = ''; cargarMovs(); };
+$('mCta').onchange = (e) => { mov.cta = e.target.value; cargarMovs(); };
 $('actTodo').onclick = () => actualizar('todos');
 $('excel').onclick = excel;
 $('salir').onclick = async () => { if (!DEMO) await sb.auth.signOut(); mostrar(DEMO); };
@@ -316,16 +364,26 @@ $('fLogin').onsubmit = async (e) => {
   $('pass').value = '';
 };
 
+// ── Versión: si hay una pantalla más nueva publicada, se recarga sola (salvo que estés escribiendo algo) ──
+async function revisarVersion() {
+  try {
+    const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text();
+    const m = t.match(/const BUILD = '([^']+)'/);
+    if (m && m[1] !== BUILD && !document.querySelector('.cv-fondo, #lista form') && sessionStorage.getItem('recargado') !== m[1]) {
+      sessionStorage.setItem('recargado', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]));
+    }
+  } catch (e) {}
+}
+if (!DEMO) { revisarVersion(); setInterval(revisarVersion, 5 * 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarVersion(); }); }
+
 // Lo que usa claves.js (pantalla de claves de los robots)
 window.TES = { sb, $, esc, actualizar, DEMO };
-
-if (!DEMO) { revisarVersion(); setInterval(revisarVersion, 5 * 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarVersion(); }); }
 
 (async () => {
   if (DEMO) { $('demo').hidden = false; mostrar(true); await cargar(); return; }
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18a"></script>
+<script src="claves.js?v=2026-12-18b"></script>
 </body>
 </html>
