@@ -133,7 +133,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18g';
+const BUILD = '2026-12-18h';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -155,6 +155,7 @@ const hora = (t) => { if (!t) return 'sin datos'; const d = new Date(t);
   return (esHoy(t) ? 'hoy ' : d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ') + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }); };
 const hoyISO = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
 const usd = (c) => c.moneda === 'USD';
+const fci = (c) => /^FCI\b/.test(c.nro_cuenta || '');      // tenencia en fondos comunes de inversión: va en su propio cuadro
 const uni = (c) => c.unidad || 'Sin unidad';
 
 let datos = [], vista = 'saldos', abiertos = new Set(), sondeo = null;
@@ -163,9 +164,11 @@ try { vista = localStorage.getItem('vista') || 'saldos'; abiertos = new Set(JSON
 
 const disp = (c) => { const v = Number(c.saldo) + Number(c.acuerdo || 0); return (v < 0 && !RESTA_NEG.has(c.banco)) ? 0 : v; };
 function sumas(cs) {
+  const fs = cs.filter((c) => fci(c) && c.saldo != null); cs = cs.filter((c) => !fci(c));
   const ars = cs.filter((c) => !usd(c) && c.saldo != null), us = cs.filter((c) => usd(c) && c.saldo != null);
   return { saldo: ars.reduce((a, c) => a + Number(c.saldo), 0), disp: ars.reduce((a, c) => a + disp(c), 0),
-    acu: cs.filter((c) => !usd(c)).reduce((a, c) => a + Number(c.acuerdo || 0), 0), usd: us.reduce((a, c) => a + Number(c.saldo), 0), hayUsd: us.length > 0 };
+    acu: cs.filter((c) => !usd(c)).reduce((a, c) => a + Number(c.acuerdo || 0), 0), usd: us.reduce((a, c) => a + Number(c.saldo), 0), hayUsd: us.length > 0,
+    fondo: fs.reduce((a, c) => a + Number(c.saldo), 0), hayFondo: fs.length > 0 };
 }
 
 // ── Solapa Saldos ──
@@ -184,15 +187,16 @@ function pintar() {
         <span class="rot" style="color:var(--ink);font-size:13px">${esc(UNIDAD[u] || u)}</span>
         <span class="d ${uu && !esHoy(uu) ? 'vieja' : ''}">${cs.length} cuenta${cs.length > 1 ? 's' : ''} · ${esc(hora(uu))} · ${abierta ? 'ocultar cuentas' : 'ver cuentas'}</span>
       </button>
-      <div class="grid g3" style="margin-top:0">
+      <div class="grid g4" style="margin-top:0">
         <div class="card"><div class="rot">Disponible</div><div class="n ch ${s.disp < 0 ? 'neg' : ''}">${mill(s.disp)}</div><div class="d">saldo + acuerdos</div></div>
         <div class="card"><div class="rot">Acuerdos</div><div class="n ch">${mill(s.acu)}</div><div class="d">descubierto acordado</div></div>
         <div class="card"><div class="rot">Dólares</div><div class="n ch">${s.hayUsd ? 'USD ' + plata(s.usd, 2) : '—'}</div><div class="d">no se suman al total</div></div>
+        <div class="card"><div class="rot">Fondo</div><div class="n ch">${s.hayFondo ? mill(s.fondo) : '—'}</div><div class="d">fondo común de inversión</div></div>
       </div>
       ${abierta ? `<div class="card cuentas">${cs.map((c) => `<div class="cta">
           <div class="t">${esc(NOMBRE[c.banco] || c.banco)} · ${esc(c.nro_cuenta)}</div>
           <div class="v ${Number(c.saldo) < 0 ? 'neg' : ''}">${c.saldo == null ? '—' : (usd(c) ? 'USD ' + plata(c.saldo, 2) : pesos(c.saldo))}</div>
-          <div class="m">${esc(c.descripcion || '')}${usd(c) ? '' : ` · <button class="acu" data-acu="${c.id}">acuerdo $ ${plata(c.acuerdo)}</button>`}</div>
+          <div class="m">${esc(c.descripcion || '')}${usd(c) || fci(c) ? '' : ` · <button class="acu" data-acu="${c.id}">acuerdo $ ${plata(c.acuerdo)}</button>`}</div>
           <div class="m ${c.actualizado && !esHoy(c.actualizado) ? 'vieja' : ''}" style="text-align:right">${esc(hora(c.actualizado))}</div>
           <div style="grid-column:1/-1"><button class="lnk" data-vermov="${c.id}">Ver movimientos</button></div>
         </div>`).join('')}</div>` : ''}
@@ -234,7 +238,7 @@ function rubroDe(m) {
 const rangoMes = (am) => { const [a, m] = am.split('-').map(Number); return [am + '-01', am + '-' + String(new Date(a, m, 0).getDate()).padStart(2, '0')]; };
 const nomMes = (am) => { const [a, m] = am.split('-').map(Number); return MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1) + ' ' + a; };
 const dma = (x) => x.slice(8, 10) + '/' + x.slice(5, 7) + '/' + x.slice(0, 4);
-function ctasMov() { return datos.filter((c) => (!mov.uni || uni(c) === mov.uni) && (mov.cta ? String(c.id) === String(mov.cta) : !usd(c))); }
+function ctasMov() { return datos.filter((c) => (!mov.uni || uni(c) === mov.uni) && (mov.cta ? String(c.id) === String(mov.cta) : !usd(c) && !fci(c))); }
 
 function pintarMovs() {
   const unidades = [...new Set(datos.map(uni))].sort();
@@ -455,6 +459,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18g"></script>
+<script src="claves.js?v=2026-12-18h"></script>
 </body>
 </html>
