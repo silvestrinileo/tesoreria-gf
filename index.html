@@ -151,7 +151,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18n';
+const BUILD = '2026-12-18o';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -310,7 +310,7 @@ function pintarMovs() {
   const nro = (n) => (n == null || Math.round(n) === 0 ? '' : (n < 0 ? '-' : '') + plata(Math.abs(n)));
   const celdas = (r) => cols.map((k) => `<td class="num ${r.por[k] < 0 ? 'neg' : ''}">${nro(r.por[k])}</td>`).join('') + `<td class="num tt ${r.tot < 0 ? 'neg' : ''}">${nro(r.tot) || '0'}</td>`;
   const bloque = (s, nota) => {
-    const gs = [...secs[s].values()].sort((x, y) => (x.sin - y.sin) || Math.abs(y.tot) - Math.abs(x.tot));      // primero lo contabilizado
+    const gs = [...secs[s].values()].sort((x, y) => x.nom.localeCompare(y.nom, 'es', { sensitivity: 'base' }) || (x.sin - y.sin));      // por abecedario (pedido de Leo); a igual nombre, primero lo contabilizado
     return `<tr class="s"><td class="fx">${SECCION[s]}${nota ? ` <small>${nota}</small>` : ''}</td>${celdas(suma([s]))}</tr>`
       + (gs.map((g) => { const k = s + '|' + g.n, ab = mov.ab.has(k);
         return `<tr><td class="fx">${esc(g.nom)}${g.sin ? ' <small class="sc">sin contabilizar</small>' : ''}<button class="vd" data-grp="${esc(k)}" aria-expanded="${ab}">${ab ? 'ocultar detalle' : 'ver detalle'}</button></td>${celdas(g)}</tr>`
@@ -580,6 +580,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18n"></script>
+<script src="claves.js?v=2026-12-18o"></script>
 </body>
 </html>
