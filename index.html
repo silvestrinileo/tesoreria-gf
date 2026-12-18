@@ -69,6 +69,8 @@
   .tb.mx .tt { font-weight:800; border-left:1px solid var(--line); } .tb.mx td.neg { color:var(--neg); }
   .vd { display:block; background:none; border:0; padding:2px 0 0; color:var(--acc); font-size:10.5px; cursor:pointer; }
   .g2p { grid-template-columns:repeat(2, 1fr); } @media (max-width:700px) { .g2p { grid-template-columns:1fr; } }
+  .ph { width:100%; display:flex; justify-content:space-between; align-items:baseline; gap:10px; background:none; border:0; padding:0; color:inherit; text-align:left; cursor:pointer; }
+  button.br { width:100%; background:none; border:0; color:var(--ink); text-align:left; cursor:pointer; }
   .br { display:grid; grid-template-columns:minmax(90px, 38%) 1fr auto; gap:8px; align-items:center; padding:3px 0; font-size:12px; } .br .bn { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
   .br .bt { height:14px; } .br .bt i { display:block; height:100%; border-radius:3px; } .br .b1 { background:#e8672a; } .br .b2 { background:#d6960b; } .br .bv { color:var(--mut); font-variant-numeric:tabular-nums; white-space:nowrap; }
   .vacio { color:var(--mut); text-align:center; padding:26px 10px; }
@@ -142,7 +144,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18i';
+const BUILD = '2026-12-18j';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -337,18 +339,18 @@ function excelMovs() {
 
 // ── Solapa Posición: cheques propios sin debitar y facturas a pagar, desde la contabilidad (Bejerman) ──
 // Los datos los sube el programa de la PC de la empresa (carpeta pc-bejerman); acá solo se leen. Se muestra lo último que llegó.
-let pos = { chq: null, fac: null, est: null };
+let pos = { chq: null, fac: null, est: null, ab: new Set() };      // ab: listados y renglones desplegados
 async function cargarPos() {
   if (DEMO) {
     const d = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('sv-SE');
-    pos = { est: { actualizado: new Date().toISOString() },
-      chq: [{ unidad: 'GF', f_vto: d(-1), importe: 150000, debitado: false }, { unidad: 'GF', f_vto: d(3), importe: 300000, debitado: false }, { unidad: 'GF', f_vto: d(40), importe: 900000, debitado: false }, { unidad: 'MC', f_vto: d(10), importe: 50000, debitado: false }, { unidad: 'GF', f_vto: d(-2), importe: 70000, debitado: true }],
-      fac: [{ unidad: 'GF', proveedor: 'PROVEEDOR UNO', f_vto: d(-5), saldo: 800000 }, { unidad: 'GF', proveedor: 'PROVEEDOR DOS', f_vto: d(35), saldo: 200000 }, { unidad: 'GF', proveedor: 'PROVEEDOR UNO', f_vto: d(-1), saldo: -100000 }] };
+    pos = { ab: pos.ab, est: { actualizado: new Date().toISOString() },
+      chq: [{ unidad: 'GF', nro: '00000101', proveedor: 'PROVEEDOR UNO', f_vto: d(-1), importe: 150000, debitado: false }, { unidad: 'GF', nro: '00000102', proveedor: 'PROVEEDOR DOS', f_vto: d(3), importe: 300000, debitado: false }, { unidad: 'GF', nro: '00000103', proveedor: 'PROVEEDOR UNO', f_vto: d(40), importe: 900000, debitado: false }, { unidad: 'MC', nro: '00000104', proveedor: 'PROVEEDOR TRES', f_vto: d(10), importe: 50000, debitado: false }, { unidad: 'GF', nro: '00000100', proveedor: 'PROVEEDOR DOS', f_vto: d(-2), importe: 70000, debitado: true }],
+      fac: [{ unidad: 'GF', proveedor: 'PROVEEDOR UNO', comprobante: 'FC A 1-70', f_emision: d(-35), f_vto: d(-5), saldo: 800000 }, { unidad: 'GF', proveedor: 'PROVEEDOR DOS', comprobante: 'FC A 3-12', f_emision: d(5), f_vto: d(35), saldo: 200000 }, { unidad: 'GF', proveedor: 'PROVEEDOR UNO', comprobante: 'OP X 1-900', f_emision: d(-1), f_vto: d(-1), saldo: -100000 }] };
   } else {
     const todo = async (tabla, cols) => { let f = []; for (let i = 0; i < 20000; i += 1000) { const { data, error } = await sb.from(tabla).select(cols).range(i, i + 999); if (error) throw new Error(error.message); f = f.concat(data || []); if (!data || data.length < 1000) break; } return f; };
     try {
-      const [chq, fac, est] = await Promise.all([todo('pos_cheques', 'unidad,f_vto,importe,debitado'), todo('pos_facturas', 'unidad,proveedor,f_vto,saldo'), sb.from('pos_estado').select('actualizado').maybeSingle()]);
-      pos = { chq, fac, est: est.data };
+      const [chq, fac, est] = await Promise.all([todo('pos_cheques', 'unidad,nro,proveedor,f_vto,importe,debitado'), todo('pos_facturas', 'unidad,proveedor,comprobante,f_emision,f_vto,saldo'), sb.from('pos_estado').select('actualizado').maybeSingle()]);
+      pos = { chq, fac, est: est.data, ab: pos.ab };
     } catch (e) { aviso('No pude leer la posición: ' + e.message, 'mal'); return; }
   }
   pintarPos();
@@ -359,8 +361,14 @@ function pintarPos() {
   if (!est) { $('posLista').innerHTML = '<div class="vacio">Cuando el programa de la PC suba los cheques y las facturas, se ven acá.</div>'; return; }
   const tot = (fs, k) => fs.reduce((a, x) => a + Number(x[k] || 0), 0);
   const tarjeta = (t, fs, pie) => `<div class="card"><div class="rot">${t}</div><div class="n ch">${mill(tot(fs, 'importe'))}</div><div class="d">${fs.length} chq. · ${pie}</div></div>`;
-  const barras = (filas, cls) => { const mx = Math.max(1, ...filas.map((x) => x[1]));
-    return filas.map(([n, v]) => `<div class="br"><span class="bn">${esc(n)}</span><span class="bt"><i class="${cls}" style="width:${Math.max(1, v / mx * 100).toFixed(1)}%"></i></span><span class="bv">${mill(v)}</span></div>`).join('') || '<div class="sin">Sin datos</div>'; };
+  // Cada renglón (semana o proveedor) se despliega para ver sus cheques o comprobantes
+  const barras = (filas, cls, pref, detalle) => { const mx = Math.max(1, ...filas.map((x) => x[1]));
+    return filas.map(([n, v, k]) => { const id = pref + '|' + (k || n), ab = pos.ab.has(id);
+      return `<button class="br" data-pos="${esc(id)}" aria-expanded="${ab}"><span class="bn">${esc(n)}</span><span class="bt"><i class="${cls}" style="width:${Math.max(1, v / mx * 100).toFixed(1)}%"></i></span><span class="bv">${mill(v)}</span></button>${ab ? detalle(k || n) : ''}`; }).join('') || '<div class="sin">Sin datos</div>'; };
+  const tabla = (cab, filas) => `<div class="tw" style="margin:4px 0 10px"><table class="tb" style="min-width:0"><thead><tr>${cab.map((c, i) => `<th${i === cab.length - 1 ? ' class="num"' : ''}>${c}</th>`).join('')}</tr></thead><tbody>${filas.map((f) => `<tr>${f.map((c, i) => `<td class="${i === f.length - 1 ? 'num' : 'c'}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const dm = (f) => (f ? dma(f) : '');
+  const panel = (id, titulo, sub, cuerpo) => { const ab = pos.ab.has(id);
+    return `<div class="card"${ab ? ' style="grid-column:1/-1"' : ''}><button class="ph" data-pos="${esc(id)}" aria-expanded="${ab}"><span class="rot">${titulo}</span><span class="vd" style="display:inline">${ab ? 'cerrar listado' : 'ver listado'}</span></button>${ab ? `<div class="d">${sub}</div><div style="margin-top:10px">${cuerpo()}</div>` : ''}</div>`; };
   const lunes = (f) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
   const unidades = [...new Set([...datos.map(uni), ...pos.chq.map((c) => c.unidad), ...pos.fac.map((f) => f.unidad)])].sort();
   $('posLista').innerHTML = unidades.map((u) => {
@@ -381,8 +389,10 @@ function pintarPos() {
       </div>
       ${deb.length ? `<div class="al" style="margin:8px 2px 0">Además hay ${deb.length} cheques por ${mill(tot(deb, 'importe'))} que el banco ya debitó y falta tildar en Bejerman (no están sumados arriba).</div>` : ''}
       <div class="grid g2p">
-        <div class="card"><div class="rot">Cheques propios por semana de vencimiento</div><div style="margin-top:10px">${barras([...sem].sort().map(([k, v]) => ['Sem. ' + dma(k), v]), 'b1')}</div></div>
-        ${fu.length ? `<div class="card"><div class="rot">Facturas a pagar por proveedor</div><div class="d">Los quince con mayor saldo.</div><div style="margin-top:10px">${barras(deben.slice(0, 15), 'b2')}</div></div>` : ''}
+        ${panel('chq|' + u, 'Cheques propios por semana de vencimiento', 'Tocá una semana para ver sus cheques.', () => barras([...sem].sort().map(([k, v]) => ['Sem. ' + dma(k), v, k]), 'b1', 'sem|' + u,
+          (k) => tabla(['Vence', 'Cheque', 'Proveedor', 'Importe'], ch.filter((c) => lunes(c.f_vto) === k).sort((a, b) => a.f_vto.localeCompare(b.f_vto)).map((c) => [dm(c.f_vto), esc(c.nro || ''), esc(c.proveedor || ''), plata(c.importe, 2)]))))}
+        ${fu.length ? panel('fac|' + u, 'Facturas a pagar por proveedor', `${deben.length} proveedores, de mayor a menor saldo. Tocá uno para ver sus comprobantes.`, () => barras(deben, 'b2', 'prov|' + u,
+          (n) => tabla(['Comprobante', 'Emisión', 'Vence', 'Saldo'], fu.filter((f) => f.proveedor === n).sort((a, b) => (a.f_vto || '').localeCompare(b.f_vto || '')).map((f) => [esc(f.comprobante || ''), dm(f.f_emision), dm(f.f_vto), (Number(f.saldo) < 0 ? '-' : '') + plata(Math.abs(f.saldo), 2)])))) : ''}
       </div>
     </div>`;
   }).join('');
@@ -485,6 +495,7 @@ document.addEventListener('click', (e) => {
   else if (t.dataset.vista) irA(t.dataset.vista);
   else if (t.dataset.acu) cambiarAcuerdo(t.dataset.acu, t);
   else if (t.id === 'movExcel') excelMovs();
+  else if (t.dataset.pos) { const k = t.dataset.pos; pos.ab.has(k) ? pos.ab.delete(k) : pos.ab.add(k); pintarPos(); }
   else if (t.dataset.grp) { const k = t.dataset.grp; mov.ab.has(k) ? mov.ab.delete(k) : mov.ab.add(k); const g = $('mGrilla'); mov.sl = g ? g.scrollLeft : null; pintarMovs(); }
   else if (t.dataset.vermov) { const c = datos.find((x) => String(x.id) === t.dataset.vermov); mov.uni = c ? uni(c) : ''; mov.cta = t.dataset.vermov; irA('movs'); window.scrollTo(0, 0); }
 });
@@ -522,6 +533,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18i"></script>
+<script src="claves.js?v=2026-12-18j"></script>
 </body>
 </html>
