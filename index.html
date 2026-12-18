@@ -30,9 +30,10 @@
   .card .d { color:var(--mut); font-size:13px; margin-top:3px; } .card .d b { color:var(--ink); }
   .grid { display:grid; gap:8px; margin-top:8px; } .g3 { grid-template-columns:repeat(3, 1fr); } .g2 { grid-template-columns:repeat(2, 1fr); } .g4 { grid-template-columns:repeat(4, 1fr); }
   @media (max-width:520px) { .g3 .card, .g4 .card { padding:12px 10px; } .g3 .n.ch, .g4 .n.ch { font-size:17px; } .g4 { grid-template-columns:repeat(2, 1fr); } }
-  .un { margin-bottom:8px; padding:0; overflow:hidden; }
-  .unh { width:100%; background:none; border:0; color:var(--ink); text-align:left; padding:14px 16px; display:block; }
-  .cuentas { border-top:1px solid var(--line); padding:2px 16px 10px; }
+  .ub { margin-bottom:16px; }
+  .unh { width:100%; background:none; border:0; color:var(--ink); text-align:left; padding:4px 2px 8px; display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .unh .d { color:var(--acc); font-size:13px; }
+  .cuentas { margin-top:8px; padding:2px 16px 10px; }
   .cta { display:grid; grid-template-columns: 1fr auto; gap:2px 10px; padding:10px 0; border-bottom:1px solid var(--line); }
   .cta:last-of-type { border-bottom:0; }
   .cta .t { font-weight:600; } .cta .m { color:var(--mut); font-size:12.5px; }
@@ -92,7 +93,6 @@
     <div id="vSaldos">
       <div class="al" id="alDia"></div>
       <button class="btnA" id="actTodo">Actualizar saldos</button>
-      <div id="totales"></div>
       <div class="rot sec">Unidades de negocio</div>
       <div id="lista"></div>
       <div style="margin-top:12px"><button class="btn" id="excel">Descargar Excel</button></div>
@@ -124,7 +124,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18d';
+const BUILD = '2026-12-18e';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -165,26 +165,22 @@ function pintar() {
   $('vSaldos').hidden = vista !== 'saldos'; $('vMovs').hidden = vista !== 'movs';
   const ult = datos.map((c) => c.actualizado).filter(Boolean).sort().pop();
   $('alDia').innerHTML = ult ? `Datos de los bancos al <b>${esc(hora(ult))}</b>` : 'Todavía no hay saldos leídos.';
-  const t = sumas(datos);
-  $('totales').innerHTML = `<div class="card"><div class="rot">Saldo total en pesos</div><div class="n ${t.saldo < 0 ? 'neg' : ''}">${mill(t.saldo)}</div>
-      <div class="d">${datos.length} cuenta${datos.length === 1 ? '' : 's'} · ${pesos(t.saldo)}</div></div>
-    <div class="grid g3">
-      <div class="card"><div class="rot">Disponible</div><div class="n ch ${t.disp < 0 ? 'neg' : ''}">${mill(t.disp)}</div><div class="d">saldo + acuerdos</div></div>
-      <div class="card"><div class="rot">Acuerdos</div><div class="n ch">${mill(t.acu)}</div><div class="d">descubierto acordado</div></div>
-      <div class="card"><div class="rot">Dólares</div><div class="n ch">${t.hayUsd ? 'USD ' + plata(t.usd, 2) : '—'}</div><div class="d">no se suman al total</div></div>
-    </div>`;
+  // Una fila de tres tarjetas por unidad de negocio: disponible, acuerdos y dólares. Al tocar el nombre se ven sus cuentas.
   const unidades = [...new Set(datos.map(uni))].sort();
   $('lista').innerHTML = unidades.map((u) => {
     const cs = datos.filter((c) => uni(c) === u), s = sumas(cs), abierta = abiertos.has(u);
     const uu = cs.map((c) => c.actualizado).filter(Boolean).sort().pop();
-    return `<div class="card un">
+    return `<div class="ub">
       <button class="unh" data-abrir="${esc(u)}" aria-expanded="${abierta}">
-        <div class="rot">${esc(UNIDAD[u] || u)}</div>
-        <div class="n ${s.saldo < 0 ? 'neg' : ''}">${mill(s.saldo)}</div>
-        <div class="d">Disponible <b>${mill(s.disp)}</b>${s.hayUsd ? ` · USD <b>${plata(s.usd, 2)}</b>` : ''}</div>
-        <div class="d ${uu && !esHoy(uu) ? 'vieja' : ''}">${cs.length} cuenta${cs.length > 1 ? 's' : ''} · ${esc(hora(uu))} · ${abierta ? 'ocultar' : 'ver cuentas'}</div>
+        <span class="rot" style="color:var(--ink);font-size:13px">${esc(UNIDAD[u] || u)}</span>
+        <span class="d ${uu && !esHoy(uu) ? 'vieja' : ''}">${cs.length} cuenta${cs.length > 1 ? 's' : ''} · ${esc(hora(uu))} · ${abierta ? 'ocultar cuentas' : 'ver cuentas'}</span>
       </button>
-      ${abierta ? `<div class="cuentas">${cs.map((c) => `<div class="cta">
+      <div class="grid g3" style="margin-top:0">
+        <div class="card"><div class="rot">Disponible</div><div class="n ch ${s.disp < 0 ? 'neg' : ''}">${mill(s.disp)}</div><div class="d">saldo + acuerdos</div></div>
+        <div class="card"><div class="rot">Acuerdos</div><div class="n ch">${mill(s.acu)}</div><div class="d">descubierto acordado</div></div>
+        <div class="card"><div class="rot">Dólares</div><div class="n ch">${s.hayUsd ? 'USD ' + plata(s.usd, 2) : '—'}</div><div class="d">no se suman al total</div></div>
+      </div>
+      ${abierta ? `<div class="card cuentas">${cs.map((c) => `<div class="cta">
           <div class="t">${esc(NOMBRE[c.banco] || c.banco)} · ${esc(c.nro_cuenta)}</div>
           <div class="v ${Number(c.saldo) < 0 ? 'neg' : ''}">${c.saldo == null ? '—' : (usd(c) ? 'USD ' + plata(c.saldo, 2) : pesos(c.saldo))}</div>
           <div class="m">${esc(c.descripcion || '')}${usd(c) ? '' : ` · <button class="acu" data-acu="${c.id}">acuerdo $ ${plata(c.acuerdo)}</button>`}</div>
@@ -406,6 +402,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18d"></script>
+<script src="claves.js?v=2026-12-18e"></script>
 </body>
 </html>
