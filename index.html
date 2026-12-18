@@ -252,10 +252,14 @@ $('fLogin').onsubmit = async (e) => {
   $('pass').value = '';
 };
 
+// Lo que usa claves.js (pantalla de claves de los robots)
+window.TES = { sb, $, esc, actualizar, DEMO };
+
 (async () => {
   if (DEMO) { $('demo').hidden = false; mostrar(true); await cargar(); return; }
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
+<script src="claves.js"></script>
 </body>
 </html>
