@@ -49,11 +49,11 @@
   .mov:last-child { border-bottom:0; } .mov .m { color:var(--mut); font-size:12px; }
   .mov .v { font-weight:700; font-variant-numeric: tabular-nums; white-space:nowrap; }
   .tw { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:14px; margin-top:10px; }
-  .tb { width:100%; min-width:680px; border-collapse:collapse; font-size:13px; }
+  .tb { width:100%; min-width:600px; border-collapse:collapse; font-size:13px; }
   .tb th { text-align:left; padding:10px; color:var(--mut); font-size:11px; font-weight:700; letter-spacing:.8px; text-transform:uppercase; white-space:nowrap; }
   .tb td { padding:7px 10px; border-top:1px solid var(--line); white-space:nowrap; vertical-align:top; }
-  .tb td.c { white-space:normal; min-width:220px; } .tb .num { text-align:right; font-variant-numeric: tabular-nums; }
-  .tb tr.g td { background:#1d2a37; font-weight:700; } .tb tr.g .lnk { color:var(--ink); font-size:13px; font-weight:700; text-align:left; padding:0; }
+  .tb td.c { white-space:normal; min-width:180px; } .tb .num { text-align:right; font-variant-numeric: tabular-nums; }
+  .tb tr.g td { background:#1d2a37; font-weight:700; white-space:normal; } .tb tr.g td.num { white-space:nowrap; } .tb tr.g .lnk { color:var(--ink); font-size:13px; font-weight:700; text-align:left; padding:0; }
   .tb tr.g small { color:var(--mut); font-weight:400; } .tb tr.t td { font-weight:800; border-top:2px solid var(--line); }
   .vacio { color:var(--mut); text-align:center; padding:26px 10px; }
   .demo { background:#3a2f12; border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:8px 12px; margin-bottom:12px; font-size:13px; }
@@ -124,7 +124,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18c';
+const BUILD = '2026-12-18d';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -230,8 +230,9 @@ function pintarMovs() {
   let cuerpo;
   if (mov.agr === 'no') cuerpo = f.map(fila).join('');
   else {
-    // Concepto sin el detalle variable: "Transferencia … Cuenta Origen: 168-0090167" -> "Transferencia … Cuenta Origen"
-    const clave = (m) => mov.agr === 'dia' ? m.fecha : String(m.concepto || '').split(':')[0].replace(/\s+/g, ' ').trim() || '(sin concepto)';
+    // Concepto sin el detalle variable (lo que sigue a ":" o al primer número largo, como un CUIT o una cuenta):
+    // "Transf.Inmediata e/Ctas.Dist Tit.O/Bco 30711504296-CUO-EXPOFRUT…" -> "Transf.Inmediata e/Ctas.Dist Tit.O/Bco"
+    const clave = (m) => mov.agr === 'dia' ? m.fecha : String(m.concepto || '').split(':')[0].replace(/\s*\d{4,}.*$/, '').replace(/[\s\-.,\/]+$/, '').replace(/\s+/g, ' ').trim() || '(sin concepto)';
     const gs = new Map();
     for (const m of f) { const k = clave(m); if (!gs.has(k)) gs.set(k, { k, ms: [], deb: 0, cre: 0 }); const g = gs.get(k); g.ms.push(m); g.deb += Number(m.debito || 0); g.cre += Number(m.credito || 0); }
     const lista = [...gs.values()].sort((x, y) => mov.agr === 'dia' ? y.k.localeCompare(x.k) : Math.abs(y.cre - y.deb) - Math.abs(x.cre - x.deb));
@@ -405,6 +406,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18c"></script>
+<script src="claves.js?v=2026-12-18d"></script>
 </body>
 </html>
