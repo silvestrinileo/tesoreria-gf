@@ -44,6 +44,9 @@
   #login form { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; display:grid; gap:10px; max-width:360px; margin:60px auto; }
   #login input { background:#0a1511; color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:11px; font:inherit; }
   #login .err { color:var(--neg); font-size:13px; min-height:18px; }
+  .movs { grid-column:1/-1; background:#0f1d18; border-radius:10px; padding:8px 10px; margin-top:6px; }
+  .mov { display:grid; grid-template-columns:1fr auto; gap:8px; padding:6px 0; border-top:1px solid var(--line); font-size:13px; }
+  .mov .v { font-weight:600; font-variant-numeric: tabular-nums; white-space:nowrap; }
   [hidden] { display:none !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -93,6 +96,8 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 // ─────────────────────────────────────────────────────────────────────────────
 const DEMO = !URL_SB;
+// Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
+const BUILD = '2026-12-18a';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const ORDEN = ['Credicoop', 'BPN', 'Nacion', 'Galicia', 'Macro', 'Santander', 'Frances', 'Chubut', 'Hipotecario'];
@@ -110,6 +115,7 @@ const hora = (t) => { if (!t) return 'sin datos'; const d = new Date(t);
   return (esHoy(t) ? 'hoy ' : d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ') + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }); };
 
 let datos = [], modo = 'saldo', soc = '', abiertos = new Set(), sondeo = null;
+let movCta = null, movFilas = null, movTodo = false;   // movimientos de la cuenta abierta
 try { modo = localStorage.getItem('modo') || 'saldo'; soc = localStorage.getItem('soc') || ''; abiertos = new Set(JSON.parse(localStorage.getItem('abiertos') || '[]')); } catch (e) {}
 
 const valor = (c) => c.saldo == null ? null : (modo === 'disp' ? Number(c.saldo) + Number(c.acuerdo || 0) : Number(c.saldo));
@@ -148,11 +154,58 @@ function pintar() {
             <div class="v ${v < 0 ? 'neg' : ''}">${v == null ? '—' : (u ? 'USD ' + plata(c.saldo, 2) : '$ ' + plata(v))}</div>
             <div class="d">${esc(c.descripcion || '')}${u ? '' : ` · <button class="acu" data-acu="${c.id}">acuerdo $ ${plata(c.acuerdo)}</button>`}</div>
             <div class="d ${c.actualizado && !esHoy(c.actualizado) ? 'vieja' : ''}" style="text-align:right">${esc(hora(c.actualizado))}</div>
+            <div style="grid-column:1/-1"><button class="lnk" data-mov="${c.id}">${String(movCta) === String(c.id) ? 'Ocultar movimientos' : 'Movimientos de hoy'}</button></div>
+            ${movsHtml(c)}
           </div>`; }).join('')}
         ${ROBOT[b] ? `<button class="lnk" data-act="${esc(b)}">Actualizar ${esc(NOMBRE[b] || b)}</button>` : '<div class="d" style="color:var(--mut);font-size:12.5px;padding-top:6px">Este banco todavía no tiene robot.</div>'}
       </div>` : ''}
     </div>`;
   }).join('') || '<div class="vacio">No hay cuentas cargadas.</div>';
+}
+
+// ── Movimientos de una cuenta (los guarda el robot en cada actualización; últimos 10 días) ──
+const hoyISO = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Buenos_Aires' });
+function movsHtml(c) {
+  if (String(movCta) !== String(c.id)) return '';
+  const u = c.moneda === 'USD' ? 'USD ' : '$ ';
+  let cuerpo;
+  if (!movFilas) cuerpo = '<div class="d">Cargando…</div>';
+  else if (!movFilas.length) cuerpo = `<div class="d">${movTodo ? 'Sin movimientos en los últimos 10 días.' : 'Sin movimientos hoy (hasta la última actualización).'}</div>`;
+  else {
+    const deb = movFilas.reduce((a, m) => a + Number(m.debito || 0), 0), cre = movFilas.reduce((a, m) => a + Number(m.credito || 0), 0);
+    cuerpo = `<div class="d">${movFilas.length} movimiento${movFilas.length > 1 ? 's' : ''} · entró ${u}${plata(cre)} · salió ${u}${plata(deb)}</div>`
+      + movFilas.map((m) => `<div class="mov">
+          <div>${movTodo ? esc(m.fecha.slice(8, 10) + '/' + m.fecha.slice(5, 7)) + ' · ' : ''}${esc(m.concepto)}${m.comprobante ? ` <span class="d" style="color:var(--mut)">${esc(m.comprobante)}</span>` : ''}</div>
+          <div class="v ${Number(m.debito) > 0 ? 'neg' : ''}">${Number(m.debito) > 0 ? '-' + plata(m.debito, 2) : plata(m.credito, 2)}</div>
+        </div>`).join('');
+  }
+  return `<div class="movs">${cuerpo}<div><button class="lnk" data-movtodo="${c.id}">${movTodo ? 'Ver solo hoy' : 'Ver últimos 10 días'}</button></div></div>`;
+}
+async function abrirMovs(id, todo) {
+  movCta = id; movTodo = !!todo; movFilas = null; pintar();
+  if (DEMO) {
+    const d = hoyISO(), a = new Date(Date.now() - 864e5).toLocaleDateString('sv-SE');
+    const ej = [{ fecha: d, concepto: 'Transferencia recibida', comprobante: '000122', debito: 0, credito: 250000, saldo: 0 }, { fecha: d, concepto: 'Pago a proveedor', comprobante: '000121', debito: 80000, credito: 0, saldo: 0 }, { fecha: a, concepto: 'Comisión', comprobante: '000120', debito: 1500, credito: 0, saldo: 0 }];
+    movFilas = todo ? ej : ej.filter((m) => m.fecha === d); pintar(); return;
+  }
+  let q = sb.from('movimientos').select('fecha,concepto,comprobante,debito,credito,saldo').eq('cuenta_id', id)
+    .order('fecha', { ascending: false }).order('id', { ascending: false }).limit(1000);
+  if (!todo) q = q.eq('fecha', hoyISO());
+  const { data, error } = await q;
+  if (String(movCta) !== String(id)) return;      // mientras tanto abrieron otra cuenta
+  if (error) aviso('No pude leer los movimientos: ' + error.message, 'mal');
+  movFilas = error ? [] : (data || []); pintar();
+}
+
+// ── Versión: si hay una pantalla más nueva publicada, se recarga sola (salvo que estés escribiendo algo) ──
+async function revisarVersion() {
+  try {
+    const t = await (await fetch(location.pathname + '?t=' + Date.now(), { cache: 'no-store' })).text();
+    const m = t.match(/const BUILD = '([^']+)'/);
+    if (m && m[1] !== BUILD && !document.querySelector('.cv-fondo, #lista form') && sessionStorage.getItem('recargado') !== m[1]) {
+      sessionStorage.setItem('recargado', m[1]); location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]));
+    }
+  } catch (e) {}
 }
 
 async function cargar() {
@@ -249,6 +302,8 @@ document.addEventListener('click', (e) => {
   else if (t.dataset.modo) { modo = t.dataset.modo; try { localStorage.setItem('modo', modo); } catch (x) {} pintar(); }
   else if (t.dataset.act) actualizar(t.dataset.act);
   else if (t.dataset.acu) cambiarAcuerdo(t.dataset.acu, t);
+  else if (t.dataset.mov) { if (String(movCta) === t.dataset.mov) { movCta = null; pintar(); } else abrirMovs(t.dataset.mov, false); }
+  else if (t.dataset.movtodo) abrirMovs(t.dataset.movtodo, !movTodo);
 });
 $('soc').onchange = (e) => { soc = e.target.value; try { localStorage.setItem('soc', soc); } catch (x) {} pintar(); };
 $('actTodo').onclick = () => actualizar('todos');
@@ -264,11 +319,13 @@ $('fLogin').onsubmit = async (e) => {
 // Lo que usa claves.js (pantalla de claves de los robots)
 window.TES = { sb, $, esc, actualizar, DEMO };
 
+if (!DEMO) { revisarVersion(); setInterval(revisarVersion, 5 * 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarVersion(); }); }
+
 (async () => {
   if (DEMO) { $('demo').hidden = false; mostrar(true); await cargar(); return; }
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js"></script>
+<script src="claves.js?v=2026-12-18a"></script>
 </body>
 </html>
