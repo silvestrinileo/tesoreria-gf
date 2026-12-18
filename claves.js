@@ -44,10 +44,14 @@
   }
 
   async function abrir() {
+    if (document.querySelector('.cv-fondo')) return;   // ya está abierta: no se apila otra encima
     const f = document.createElement('div'); f.className = 'cv-fondo';
     f.innerHTML = '<div class="cv" role="dialog" aria-label="Claves de los robots"><h2>Claves de los robots</h2><p>Cargando…</p></div>';
     document.body.appendChild(f);
-    f.addEventListener('click', (e) => { if (e.target === f || e.target.dataset.cerrar !== undefined) f.remove(); });
+    const cerrar = () => { document.querySelectorAll('.cv-fondo').forEach((x) => x.remove()); document.removeEventListener('keydown', tecla); };
+    const tecla = (e) => { if (e.key === 'Escape') cerrar(); };
+    document.addEventListener('keydown', tecla);
+    f.addEventListener('click', (e) => { if (e.target === f || e.target.closest('[data-cerrar]')) cerrar(); });
     const caja = f.querySelector('.cv');
     try { [info] = await Promise.all([llamar('GET'), cargarSodium()]); }
     catch (e) { caja.innerHTML = `<h2>Claves de los robots</h2><p class="mal">${esc(e.message)}</p><div class="fila"><button class="btn" data-cerrar>Cerrar</button></div>`; return; }
@@ -81,13 +85,17 @@
         const cifrado = sodium.to_base64(sodium.crypto_box_seal(sodium.from_string(v), pk), sodium.base64_variants.ORIGINAL);
         await llamar('POST', { nombre: i.name, cifrado, key_id: info.key_id });
       }
+      // muestra la fecha de hoy en lo que se acaba de guardar
+      const hoy = fecha(new Date());
+      vals.forEach((i) => { const s = i.previousElementSibling && i.previousElementSibling.querySelector('small'); if (s) s.textContent = '(' + hoy + ')'; });
+      const res = fm.closest('details').querySelector('summary > small'); if (res) res.textContent = 'últ. cambio ' + hoy;
       fm.querySelectorAll('input').forEach((i) => { i.value = ''; });
       msg.className = 'msg ok';
       const banco = fm.dataset.banco;
       if (!banco) { msg.textContent = `Guardado (${vals.length}).`; }
       else {
         msg.innerHTML = `Guardado (${vals.length}). <button class="lnk" type="button">Probar ahora: actualizar ${esc(banco)}</button>`;
-        msg.querySelector('button').onclick = () => { document.querySelector('.cv-fondo').remove(); T.actualizar(banco); };
+        msg.querySelector('button').onclick = () => { document.querySelectorAll('.cv-fondo').forEach((x) => x.remove()); T.actualizar(banco); };
       }
     } catch (e) { msg.className = 'msg mal'; msg.textContent = 'No se pudo: ' + e.message; }
     btn.disabled = false;
