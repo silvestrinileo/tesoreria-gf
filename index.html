@@ -74,6 +74,7 @@
   .tb.mx tr.d td { color:var(--mut); font-size:12px; padding-top:5px; padding-bottom:5px; } .tb.mx tr.d .fx { padding-left:22px; } .tb.mx tr.d small { display:block; font-size:11px; opacity:.8; }
   .tb.mx .tt { font-weight:800; } .tb.mx td.neg { color:var(--neg); }
   .tb.mx tr.s td.num, .tb.mx tr.r td.num { letter-spacing:0; font-size:13px; }
+  .sx { background:none; border:0; padding:0; margin:0; color:inherit; font:inherit; text-transform:inherit; letter-spacing:inherit; cursor:pointer; text-align:left; }
   .vd { display:block; background:none; border:0; padding:2px 0 0; color:var(--acc); font-size:10.5px; cursor:pointer; }
   .g2p { grid-template-columns:repeat(2, minmax(0, 1fr)); } .g2p > * { min-width:0; } @media (max-width:700px) { .g2p { grid-template-columns:1fr; } }
   .kc { width:100%; display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; color:var(--ink); text-align:left; cursor:pointer; }
@@ -151,7 +152,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18p';
+const BUILD = '2026-12-18q';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -313,8 +314,9 @@ function pintarMovs() {
   const celdas = (r) => cols.map((k) => `<td class="num ${r.por[k] < 0 ? 'neg' : ''}">${nro(r.por[k])}</td>`).join('') + `<td class="num tt ${r.tot < 0 ? 'neg' : ''}">${nro(r.tot) || '0'}</td>`;
   const bloque = (s, nota) => {
     const gs = [...secs[s].values()].sort((x, y) => x.nom.localeCompare(y.nom, 'es', { sensitivity: 'base' }) || (x.sin - y.sin));      // por abecedario (pedido de Leo); a igual nombre, primero lo contabilizado
-    return `<tr class="s"><td class="fx">${SECCION[s]}${nota ? ` <small>${nota}</small>` : ''}</td>${celdas(suma([s]))}</tr>`
-      + (gs.map((g) => { const k = s + '|' + g.n, ab = mov.ab.has(k);
+    const abS = mov.ab.has('sec|' + s);      // cada sección arranca cerrada: se ve solo su total y se abre al tocarla
+    return `<tr class="s"><td class="fx"><button class="sx" data-grp="sec|${s}" aria-expanded="${abS}">${abS ? '▾' : '▸'} ${SECCION[s]}</button>${nota ? ` <small>${nota}</small>` : ''}</td>${celdas(suma([s]))}</tr>`
+      + (!abS ? '' : gs.map((g) => { const k = s + '|' + g.n, ab = mov.ab.has(k);
         return `<tr><td class="fx">${esc(g.nom)}${g.sin ? ' <small class="sc">sin contabilizar</small>' : ''}<button class="vd" data-grp="${esc(k)}" aria-expanded="${ab}">${ab ? 'ocultar detalle' : 'ver detalle'}</button></td>${celdas(g)}</tr>`
           + (ab ? g.ms.map((m) => { const c = porCta[m.cuenta_id] || {}, v = Number(m.credito || 0) - Number(m.debito || 0);
               return `<tr class="d"><td class="fx">${esc(m.fecha.slice(8, 10) + '/' + m.fecha.slice(5, 7))} · ${esc(m.concepto)}<small>${(conta && conta.get(m.id) || [])[2] ? esc(conta.get(m.id)[2]) + ' · ' : ''}${esc((NOMBRE[c.banco] || c.banco || '') + ' ' + (c.nro_cuenta || ''))}${m.comprobante && m.comprobante !== '0' ? ' · cpbte. ' + esc(m.comprobante) : ''}</small></td>${celdas({ por: { [col(m)]: v }, tot: v })}</tr>`; }).join('') : ''); }).join('')
@@ -582,6 +584,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18p"></script>
+<script src="claves.js?v=2026-12-18q"></script>
 </body>
 </html>
