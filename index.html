@@ -212,14 +212,23 @@ function vigilar(pedido) {
   setTimeout(mirar, pedido ? 6000 : 500); sondeo = setInterval(mirar, 10000);
 }
 
-async function cambiarAcuerdo(id) {
-  const c = datos.find((x) => String(x.id) === String(id)); if (!c) return;
-  const t = prompt(`Acuerdo de ${c.sociedad} ${c.nro_cuenta} (en pesos, sin puntos):`, String(Math.round(c.acuerdo || 0)));
-  if (t === null) return;
-  const n = Number(String(t).replace(/\./g, '').replace(',', '.'));
-  if (!isFinite(n) || n < 0) { aviso('Ese importe no es válido.', 'mal'); return; }
-  if (!DEMO) { const { error } = await sb.from('cuentas').update({ acuerdo: n }).eq('id', c.id); if (error) { aviso('No se pudo guardar: ' + error.message, 'mal'); return; } }
-  c.acuerdo = n; pintar();
+// Cambiar el acuerdo de una cuenta: el importe se escribe en la misma pantalla (sin ventana emergente,
+// porque algunos navegadores no las muestran).
+function cambiarAcuerdo(id, boton) {
+  const c = datos.find((x) => String(x.id) === String(id)); if (!c || !boton) return;
+  const f = document.createElement('form'); f.style.cssText = 'display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap';
+  f.innerHTML = '<input inputmode="numeric" aria-label="Acuerdo en pesos" style="width:140px;background:#0a1511;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit">'
+    + '<button class="lnk" type="submit">Guardar</button><button class="lnk" type="button">Cancelar</button>';
+  boton.replaceWith(f);
+  const inp = f.querySelector('input'); inp.value = String(Math.round(c.acuerdo || 0)); inp.focus(); inp.select();
+  f.querySelector('button[type=button]').onclick = pintar;
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const n = Number(inp.value.replace(/[.\s$]/g, '').replace(',', '.'));
+    if (inp.value.trim() === '' || !isFinite(n) || n < 0) { aviso('Ese importe no es válido. Escribilo en pesos, sin puntos.', 'mal'); return; }
+    if (!DEMO) { const { error } = await sb.from('cuentas').update({ acuerdo: n }).eq('id', c.id); if (error) { aviso('No se pudo guardar: ' + error.message, 'mal'); return; } }
+    c.acuerdo = n; pintar(); aviso(`Acuerdo de ${c.sociedad} ${c.nro_cuenta} guardado: $ ${plata(n)}.`, 'bien');
+  };
 }
 
 function excel() {
@@ -239,7 +248,7 @@ document.addEventListener('click', (e) => {
   if (t.dataset.abrir) { const b = t.dataset.abrir; abiertos.has(b) ? abiertos.delete(b) : abiertos.add(b); try { localStorage.setItem('abiertos', JSON.stringify([...abiertos])); } catch (x) {} pintar(); }
   else if (t.dataset.modo) { modo = t.dataset.modo; try { localStorage.setItem('modo', modo); } catch (x) {} pintar(); }
   else if (t.dataset.act) actualizar(t.dataset.act);
-  else if (t.dataset.acu) cambiarAcuerdo(t.dataset.acu);
+  else if (t.dataset.acu) cambiarAcuerdo(t.dataset.acu, t);
 });
 $('soc').onchange = (e) => { soc = e.target.value; try { localStorage.setItem('soc', soc); } catch (x) {} pintar(); };
 $('actTodo').onclick = () => actualizar('todos');
