@@ -62,11 +62,18 @@
   .rub small { display:block; color:var(--mut); font-size:12px; } .rub .v, .res .v, .sh .v { font-weight:700; font-variant-numeric: tabular-nums; white-space:nowrap; }
   .res { display:flex; justify-content:space-between; gap:10px; font-weight:800; padding:14px 2px; } .res.neto { font-size:17px; border-top:2px solid var(--acc); margin-top:6px; }
   .sin { color:var(--mut); padding:11px 2px; border-bottom:1px solid var(--line); } input.inp { color-scheme: dark; }
-  .tb.mx { min-width:0; width:auto; } .tb.mx td, .tb.mx th { padding:8px 12px; } .tb.mx .fx { position:sticky; left:0; background:var(--card); white-space:normal; min-width:190px; max-width:230px; text-align:left; z-index:1; }
+  /* Grilla de movimientos: la columna Rubro y el Total quedan fijos; las columnas del medio tienen todas el mismo ancho
+     y al correr la barra se acomodan de a una entera (nunca queda un número cortado ni tapado). Los anchos los pone pintarMovs. */
+  #mGrilla { scroll-snap-type:x mandatory; scroll-padding-left:var(--fw, 200px); scroll-padding-right:var(--tw, 140px); }
+  .tb.mx { min-width:0; width:max-content; table-layout:fixed; border-collapse:separate; border-spacing:0; } .tb.mx td, .tb.mx th { padding:8px 12px; background:var(--card); }
+  .tb.mx th:not(.fx):not(.tt), .tb.mx td:not(.fx):not(.tt) { width:var(--cw, 124px); min-width:var(--cw, 124px); max-width:var(--cw, 124px); scroll-snap-align:start; overflow:hidden; }
+  .tb.mx .fx { position:sticky; left:0; white-space:normal; width:var(--fw, 200px); min-width:var(--fw, 200px); max-width:var(--fw, 200px); text-align:left; z-index:2; box-shadow:1px 0 0 var(--line), 8px 0 10px -6px rgba(0,0,0,.55); }
+  .tb.mx .tt { position:sticky; right:0; width:var(--tw, 140px); min-width:var(--tw, 140px); max-width:var(--tw, 140px); z-index:2; box-shadow:-1px 0 0 var(--line), -8px 0 10px -6px rgba(0,0,0,.55); }
   .tb.mx tr.s td { color:var(--acc); font-weight:800; text-transform:uppercase; letter-spacing:.5px; border-top:2px solid var(--acc); } .tb.mx tr.s td.neg { color:var(--neg); } .tb.mx tr.s small { text-transform:none; letter-spacing:0; font-weight:400; color:var(--mut); }
   .tb.mx tr.r td { font-weight:800; border-top:2px solid var(--line); background:#1d2a37; } .tb.mx tr.r.neto td { border-top:2px solid var(--acc); font-size:14.5px; }
   .tb.mx tr.d td { color:var(--mut); font-size:12px; padding-top:5px; padding-bottom:5px; } .tb.mx tr.d .fx { padding-left:22px; } .tb.mx tr.d small { display:block; font-size:11px; opacity:.8; }
-  .tb.mx .tt { font-weight:800; border-left:1px solid var(--line); } .tb.mx td.neg { color:var(--neg); }
+  .tb.mx .tt { font-weight:800; } .tb.mx td.neg { color:var(--neg); }
+  .tb.mx tr.s td.num, .tb.mx tr.r td.num { letter-spacing:0; font-size:13px; }
   .vd { display:block; background:none; border:0; padding:2px 0 0; color:var(--acc); font-size:10.5px; cursor:pointer; }
   .g2p { grid-template-columns:repeat(2, minmax(0, 1fr)); } .g2p > * { min-width:0; } @media (max-width:700px) { .g2p { grid-template-columns:1fr; } }
   .kc { width:100%; display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; color:var(--ink); text-align:left; cursor:pointer; }
@@ -143,7 +150,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18l';
+const BUILD = '2026-12-18m';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -292,7 +299,13 @@ function pintarMovs() {
     <tr class="r neto"><td class="fx">Resultado neto</td>${celdas(suma(['ing', 'egr', 'fin']))}</tr>
     ${secs.propias.size ? bloque('propias', '(no suma al resultado)') : ''}
     </tbody></table></div>`;
-  const g = $('mGrilla'); if (g) g.scrollLeft = mov.sl == null ? g.scrollWidth : mov.sl;      // arranca mostrando lo último y el total
+  const g = $('mGrilla');
+  if (g) {      // anchos: entran k columnas enteras entre Rubro y Total; lo que sobra se lo queda Rubro
+    const W = g.clientWidth, tw = W < 520 ? 112 : 140, mn = W < 520 ? 104 : 124, fx0 = Math.min(210, Math.round(W * 0.36));
+    const k = Math.max(1, Math.floor((W - fx0 - tw) / mn)), cw = Math.floor((W - fx0 - tw) / k);
+    g.style.setProperty('--cw', cw + 'px'); g.style.setProperty('--tw', tw + 'px'); g.style.setProperty('--fw', (W - tw - k * cw) + 'px');
+    g.scrollLeft = mov.sl == null ? g.scrollWidth : mov.sl;      // arranca mostrando lo último y el total
+  }
 }
 
 async function cargarMovs() {
@@ -535,6 +548,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18l"></script>
+<script src="claves.js?v=2026-12-18m"></script>
 </body>
 </html>
