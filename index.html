@@ -79,6 +79,7 @@
   .kc { width:100%; display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; color:var(--ink); text-align:left; cursor:pointer; }
   .kc .kt { flex:1; min-width:0; } .kc b { display:block; font-size:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .kc small { display:block; color:var(--mut); font-size:12px; margin-top:2px; }
   .kc .kv { font-weight:800; font-size:16px; color:var(--neg); white-space:nowrap; font-variant-numeric:tabular-nums; } .kc .kf { color:var(--mut); font-size:18px; transition:transform .15s; } .kc[aria-expanded=true] .kf { transform:rotate(90deg); } .kc[aria-expanded=true] { border-color:var(--acc); }
+  .sc { color:#e0a94a; font-size:10.5px; white-space:nowrap; }
   .vacio { color:var(--mut); text-align:center; padding:26px 10px; }
   .demo { background:#3a2f12; border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:8px 12px; margin-bottom:12px; font-size:13px; }
   #login form { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; display:grid; gap:10px; max-width:360px; margin:60px auto; }
@@ -150,7 +151,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18m';
+const BUILD = '2026-12-18n';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -245,12 +246,40 @@ const RUBROS = [
   ['egr', 'Comisiones bancarias', 'D', ['2572', '1572', 'CTINM', 'CTDIF', 'C1GUV', '500', '505', '101', '141', '260', '44', '356']],
   ['egr', 'Intereses bancarios', 'D', ['560']],
 ];
-const SECCION = { ing: 'Ingresos', egr: 'Egresos', fin: 'Financiación', propias: 'Entre cuentas propias' };
+const SECCION = { ing: 'Ingresos', egr: 'Egresos', inv: 'Inversiones', fin: 'Financiación', propias: 'Entre cuentas propias' };
 const codDe = (m) => { const c = String(m.codigo || '').trim(); return /^\d+$/.test(c) ? String(Number(c)) : c.toUpperCase(); };
+// Devuelve [sección, rubro, contabilizado]. Si el movimiento está en la contabilidad (Bejerman) va con la cuenta con que se cargó;
+// si no, se agrupa por el código del banco y queda marcado "sin contabilizar".
 function rubroDe(m) {
+  const k = conta && conta.get(m.id); if (k) return [k[0], k[1], true];
   const c = codDe(m), s = Number(m.debito) > 0 ? 'D' : 'C';
-  for (const [sec, nom, sg, cods] of RUBROS) if ((!sg || sg === s) && cods.includes(c)) return [sec, nom];
-  return s === 'C' ? ['ing', 'Otros ingresos'] : ['egr', 'Otros egresos'];
+  for (const [sec, nom, sg, cods] of RUBROS) if ((!sg || sg === s) && cods.includes(c)) return [sec, nom, false];
+  return s === 'C' ? ['ing', 'Otros ingresos', false] : ['egr', 'Otros egresos', false];
+}
+
+// ── Clasificación contable: cruza cada movimiento del banco con los asientos de Bejerman (tabla conta_mov) ──
+// Regla: misma cuenta y mismo importe con fecha a no más de 10 días (el asiento más cercano); los cheques, por número e importe.
+// Cada asiento se usa una sola vez. La tabla la carga Claude cuando Leo pide actualizar (herramientas/armar_conta.py).
+let conta = null;      // id de movimiento -> [sección, rubro, detalle]
+async function cargarConta() {
+  if (conta) return; conta = new Map();
+  if (DEMO) return;
+  const todo = async (q) => { let f = []; for (let i = 0; i < 30000; i += 1000) { const { data, error } = await q().range(i, i + 999); if (error) throw new Error(error.message); f = f.concat(data || []); if (!data || data.length < 1000) break; } return f; };
+  try {
+    const cm = await todo(() => sb.from('conta_mov').select('tipo,cuenta,fecha,nro,importe,seccion,rubro,detalle').order('fecha').order('id'));
+    if (!cm.length) return;
+    const desde = new Date(Date.parse(cm[0].fecha) - 12 * 864e5).toISOString().slice(0, 10);
+    const ms = await todo(() => sb.from('movimientos').select('id,cuenta_id,fecha,comprobante,debito,credito').gte('fecha', desde).order('fecha').order('id'));
+    const nroCta = Object.fromEntries(datos.map((c) => [c.id, c.nro_cuenta])), porImp = new Map(), porChq = new Map();
+    for (const c of cm) { const k = (c.tipo === 'chq' ? c.nro : c.cuenta) + '|' + Number(c.importe).toFixed(2), M = c.tipo === 'chq' ? porChq : porImp; if (!M.has(k)) M.set(k, []); M.get(k).push(c); }
+    const dias = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;
+    for (const m of ms) {
+      const v = Number(m.credito || 0) - Number(m.debito || 0), cta = nroCta[m.cuenta_id], n = String(m.comprobante || '').replace(/^0+/, '');
+      let c = (v < 0 && n && (porChq.get(n + '|' + v.toFixed(2)) || []).find((x) => !x.u && x.cuenta === cta)) || null;
+      if (!c) { let bd = 10.5; for (const x of porImp.get(cta + '|' + v.toFixed(2)) || []) if (!x.u) { const d = dias(x.fecha, m.fecha); if (d < bd) { bd = d; c = x; } } }
+      if (c) { c.u = true; conta.set(m.id, [c.seccion, c.rubro, c.detalle || '']); }
+    }
+  } catch (e) { aviso('No pude leer la clasificación contable: ' + e.message, 'mal'); }
 }
 const rangoMes = (am) => { const [a, m] = am.split('-').map(Number); return [am + '-01', am + '-' + String(new Date(a, m, 0).getDate()).padStart(2, '0')]; };
 const nomMes = (am) => { const [a, m] = am.split('-').map(Number); return MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1) + ' ' + a; };
@@ -275,28 +304,29 @@ function pintarMovs() {
   const col = (m) => (diario ? m.fecha : m.fecha.slice(0, 7));
   const cols = diario ? [...new Set(f.map((m) => m.fecha))].sort() : [...(mov.meses || [])].reverse();
   const rot = (k) => (diario ? k.slice(8, 10) + '/' + k.slice(5, 7) : MESES[Number(k.slice(5, 7)) - 1].slice(0, 3) + ' ' + k.slice(2, 4));
-  const secs = { ing: new Map(), egr: new Map(), fin: new Map(), propias: new Map() };
-  for (const m of f) { const [s, n] = rubroDe(m); if (!secs[s].has(n)) secs[s].set(n, { n, ms: [], por: {}, tot: 0 }); const g = secs[s].get(n), v = Number(m.credito || 0) - Number(m.debito || 0); g.ms.push(m); g.tot += v; g.por[col(m)] = (g.por[col(m)] || 0) + v; }
+  const secs = { ing: new Map(), egr: new Map(), inv: new Map(), fin: new Map(), propias: new Map() }, hayConta = !!(conta && conta.size);
+  for (const m of f) { const [s, n0, ok] = rubroDe(m), n = n0 + (ok || !hayConta ? '' : '|sin'); if (!secs[s].has(n)) secs[s].set(n, { n, nom: n0, sin: !ok && hayConta, ms: [], por: {}, tot: 0 }); const g = secs[s].get(n), v = Number(m.credito || 0) - Number(m.debito || 0); g.ms.push(m); g.tot += v; g.por[col(m)] = (g.por[col(m)] || 0) + v; }
   const suma = (ss) => { const r = { por: {}, tot: 0 }; for (const s of ss) for (const g of secs[s].values()) { r.tot += g.tot; for (const k in g.por) r.por[k] = (r.por[k] || 0) + g.por[k]; } return r; };
   const nro = (n) => (n == null || Math.round(n) === 0 ? '' : (n < 0 ? '-' : '') + plata(Math.abs(n)));
   const celdas = (r) => cols.map((k) => `<td class="num ${r.por[k] < 0 ? 'neg' : ''}">${nro(r.por[k])}</td>`).join('') + `<td class="num tt ${r.tot < 0 ? 'neg' : ''}">${nro(r.tot) || '0'}</td>`;
   const bloque = (s, nota) => {
-    const gs = [...secs[s].values()].sort((x, y) => Math.abs(y.tot) - Math.abs(x.tot));
+    const gs = [...secs[s].values()].sort((x, y) => (x.sin - y.sin) || Math.abs(y.tot) - Math.abs(x.tot));      // primero lo contabilizado
     return `<tr class="s"><td class="fx">${SECCION[s]}${nota ? ` <small>${nota}</small>` : ''}</td>${celdas(suma([s]))}</tr>`
       + (gs.map((g) => { const k = s + '|' + g.n, ab = mov.ab.has(k);
-        return `<tr><td class="fx">${esc(g.n)}<button class="vd" data-grp="${esc(k)}" aria-expanded="${ab}">${ab ? 'ocultar detalle' : 'ver detalle'}</button></td>${celdas(g)}</tr>`
+        return `<tr><td class="fx">${esc(g.nom)}${g.sin ? ' <small class="sc">sin contabilizar</small>' : ''}<button class="vd" data-grp="${esc(k)}" aria-expanded="${ab}">${ab ? 'ocultar detalle' : 'ver detalle'}</button></td>${celdas(g)}</tr>`
           + (ab ? g.ms.map((m) => { const c = porCta[m.cuenta_id] || {}, v = Number(m.credito || 0) - Number(m.debito || 0);
-              return `<tr class="d"><td class="fx">${esc(m.fecha.slice(8, 10) + '/' + m.fecha.slice(5, 7))} · ${esc(m.concepto)}<small>${esc((NOMBRE[c.banco] || c.banco || '') + ' ' + (c.nro_cuenta || ''))}${m.comprobante && m.comprobante !== '0' ? ' · cpbte. ' + esc(m.comprobante) : ''}</small></td>${celdas({ por: { [col(m)]: v }, tot: v })}</tr>`; }).join('') : ''); }).join('')
+              return `<tr class="d"><td class="fx">${esc(m.fecha.slice(8, 10) + '/' + m.fecha.slice(5, 7))} · ${esc(m.concepto)}<small>${(conta && conta.get(m.id) || [])[2] ? esc(conta.get(m.id)[2]) + ' · ' : ''}${esc((NOMBRE[c.banco] || c.banco || '') + ' ' + (c.nro_cuenta || ''))}${m.comprobante && m.comprobante !== '0' ? ' · cpbte. ' + esc(m.comprobante) : ''}</small></td>${celdas({ por: { [col(m)]: v }, tot: v })}</tr>`; }).join('') : ''); }).join('')
         || `<tr><td class="fx sin">Sin movimientos</td><td colspan="${cols.length + 1}"></td></tr>`);
   };
   const tit = diario ? 'Informe diario de ' + nomMes(mesSel).toLowerCase() : 'Informe mensual';
-  $('mLista').innerHTML = `<div class="al" style="margin-top:6px"><b>${esc(tit)}</b> · en pesos${f.length ? '' : ' · sin movimientos (hasta la última actualización)'}</div>
+  $('mLista').innerHTML = `<div class="al" style="margin-top:6px"><b>${esc(tit)}</b> · en pesos${f.length ? '' : ' · sin movimientos (hasta la última actualización)'}${hayConta ? ' · rubros según la contabilidad (Bejerman); lo que todavía no está cargado ahí figura como «sin contabilizar»' : ''}</div>
     ${f.length ? '<button class="btn" id="movExcel" style="margin-bottom:4px">Descargar Excel de estos movimientos</button>' : ''}
     <div class="tw" id="mGrilla"><table class="tb mx"><thead><tr><th class="fx">Rubro</th>${cols.map((k) => `<th class="num">${rot(k)}</th>`).join('')}<th class="num tt">Total</th></tr></thead><tbody>
     ${bloque('ing')}${bloque('egr')}
     <tr class="r"><td class="fx">Resultado operativo</td>${celdas(suma(['ing', 'egr']))}</tr>
+    ${secs.inv.size ? bloque('inv') : ''}
     ${bloque('fin')}
-    <tr class="r neto"><td class="fx">Resultado neto</td>${celdas(suma(['ing', 'egr', 'fin']))}</tr>
+    <tr class="r neto"><td class="fx">Resultado neto</td>${celdas(suma(['ing', 'egr', 'inv', 'fin']))}</tr>
     ${secs.propias.size ? bloque('propias', '(no suma al resultado)') : ''}
     </tbody></table></div>`;
   const g = $('mGrilla');
@@ -311,6 +341,7 @@ function pintarMovs() {
 async function cargarMovs() {
   const pedido = ++mov.pedido; mov.filas = null; mov.sl = null; pintarMovs();
   const hoy = hoyISO(), ids = ctasMov().map((c) => c.id);
+  await cargarConta();
   if (mov.meses === null) {      // meses con movimientos cargados, del más nuevo al más viejo
     let ini = hoy.slice(0, 7);
     if (DEMO) ini = new Date(Date.now() - 32 * 864e5).toLocaleDateString('sv-SE').slice(0, 7);
@@ -329,7 +360,7 @@ async function cargarMovs() {
       { cuenta_id: 1, fecha: hoy, concepto: 'Liquidacion de Prestamo', comprobante: '77', debito: 0, credito: 500000, codigo: '01910' },
       { cuenta_id: 1, fecha: hoy, concepto: 'Transferencia entre Cuentas Propias Cuenta Destino: 1', comprobante: '5', debito: 30000, credito: 0, codigo: '00369' }].filter((m) => ids.includes(m.cuenta_id) && m.fecha >= d && m.fecha <= h);
     else for (let desde = 0; desde < 20000; desde += 1000) {      // la base entrega de a 1000 filas
-      const { data, error } = await sb.from('movimientos').select('cuenta_id,fecha,concepto,comprobante,debito,credito,codigo').in('cuenta_id', ids)
+      const { data, error } = await sb.from('movimientos').select('id,cuenta_id,fecha,concepto,comprobante,debito,credito,codigo').in('cuenta_id', ids)
         .gte('fecha', d).lte('fecha', h).order('fecha', { ascending: false }).order('id', { ascending: false }).range(desde, desde + 999);
       if (error) { aviso('No pude leer los movimientos: ' + error.message, 'mal'); break; }
       filas = filas.concat(data || []); if (!data || data.length < 1000) break;
@@ -341,10 +372,10 @@ async function cargarMovs() {
 
 function excelMovs() {
   const porCta = Object.fromEntries(datos.map((c) => [c.id, c]));
-  const filas = (mov.filas || []).map((m) => { const c = porCta[m.cuenta_id] || {}, [s, n] = rubroDe(m);
-    return { Fecha: dma(m.fecha), Sección: SECCION[s], Rubro: n, Concepto: m.concepto, Unidad: UNIDAD[uni(c)] || uni(c), Banco: NOMBRE[c.banco] || c.banco || '', Cuenta: c.nro_cuenta || '',
+  const filas = (mov.filas || []).map((m) => { const c = porCta[m.cuenta_id] || {}, [s, n, ok] = rubroDe(m);
+    return { Fecha: dma(m.fecha), Sección: SECCION[s], Rubro: n, Origen: ok ? 'Contabilidad' : 'Banco (sin contabilizar)', Concepto: m.concepto, Unidad: UNIDAD[uni(c)] || uni(c), Banco: NOMBRE[c.banco] || c.banco || '', Cuenta: c.nro_cuenta || '',
       Comprobante: m.comprobante || '', Código: m.codigo || '', Débito: Number(m.debito || 0), Crédito: Number(m.credito || 0) }; });
-  const hoja = XLSX.utils.json_to_sheet(filas); hoja['!cols'] = [11, 22, 30, 60, 8, 12, 12, 12, 8, 16, 16].map((w) => ({ wch: w }));
+  const hoja = XLSX.utils.json_to_sheet(filas); hoja['!cols'] = [11, 22, 30, 24, 60, 8, 12, 12, 12, 8, 16, 16].map((w) => ({ wch: w }));
   const libro = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(libro, hoja, 'Movimientos');
   XLSX.writeFile(libro, `Movimientos ${mov.uni || 'todas'} ${mov.per === 'dia' ? mov.mes : 'mensual'}.xlsx`);
 }
@@ -414,6 +445,7 @@ function pintarPos() {
 }
 
 async function cargar() {
+  conta = null;      // se vuelve a cruzar con la contabilidad
   if (DEMO) {
     const h = new Date().toISOString(), ayer = new Date(Date.now() - 864e5).toISOString();
     datos = [
@@ -548,6 +580,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18m"></script>
+<script src="claves.js?v=2026-12-18n"></script>
 </body>
 </html>
