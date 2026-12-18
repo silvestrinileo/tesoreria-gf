@@ -49,13 +49,19 @@
   .mov { display:grid; grid-template-columns:1fr auto; gap:8px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
   .mov:last-child { border-bottom:0; } .mov .m { color:var(--mut); font-size:12px; }
   .mov .v { font-weight:700; font-variant-numeric: tabular-nums; white-space:nowrap; }
-  .tw { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:14px; margin-top:10px; }
-  .tb { width:100%; min-width:600px; border-collapse:collapse; font-size:13px; }
+  .tw { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:14px; margin:8px 0 10px; }
+  .tb { width:100%; min-width:560px; border-collapse:collapse; font-size:13px; }
   .tb th { text-align:left; padding:10px; color:var(--mut); font-size:11px; font-weight:700; letter-spacing:.8px; text-transform:uppercase; white-space:nowrap; }
   .tb td { padding:7px 10px; border-top:1px solid var(--line); white-space:nowrap; vertical-align:top; }
   .tb td.c { white-space:normal; min-width:180px; } .tb .num { text-align:right; font-variant-numeric: tabular-nums; }
   .tb tr.g td { background:#1d2a37; font-weight:700; white-space:normal; } .tb tr.g td.num { white-space:nowrap; } .tb tr.g .lnk { color:var(--ink); font-size:13px; font-weight:700; text-align:left; padding:0; }
   .tb tr.g small { color:var(--mut); font-weight:400; } .tb tr.t td { font-weight:800; border-top:2px solid var(--line); }
+  .sh { display:flex; justify-content:space-between; align-items:baseline; gap:10px; color:var(--acc); font-weight:800; letter-spacing:.6px; text-transform:uppercase; font-size:13.5px; padding:16px 2px 8px; border-bottom:2px solid var(--acc); }
+  .sh small { text-transform:none; letter-spacing:0; font-weight:400; color:var(--mut); } .sh .v { color:var(--acc); } .sh .v.neg { color:var(--neg); }
+  .rub { width:100%; display:flex; justify-content:space-between; align-items:flex-start; gap:10px; background:none; border:0; border-bottom:1px solid var(--line); color:var(--ink); text-align:left; padding:11px 2px; }
+  .rub small { display:block; color:var(--mut); font-size:12px; } .rub .v, .res .v, .sh .v { font-weight:700; font-variant-numeric: tabular-nums; white-space:nowrap; }
+  .res { display:flex; justify-content:space-between; gap:10px; font-weight:800; padding:14px 2px; } .res.neto { font-size:17px; border-top:2px solid var(--acc); margin-top:6px; }
+  .sin { color:var(--mut); padding:11px 2px; border-bottom:1px solid var(--line); } input.inp { color-scheme: dark; }
   .vacio { color:var(--mut); text-align:center; padding:26px 10px; }
   .demo { background:#3a2f12; border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:8px 12px; margin-bottom:12px; font-size:13px; }
   #login form { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; display:grid; gap:10px; max-width:360px; margin:60px auto; }
@@ -101,17 +107,14 @@
     <div id="vMovs" hidden>
       <div class="rot" style="margin:0 2px 6px">Período</div>
       <div class="fil">
-        <select id="mPer" aria-label="Período"><option value="mes">Mes en curso</option><option value="ant">Meses anteriores</option></select>
-        <select id="mMes" aria-label="Mes" hidden></select>
+        <select id="mPer" aria-label="Período"><option value="dia">Por día</option><option value="mes">Por mes</option></select>
+        <div><input class="inp" type="date" id="mDia" aria-label="Día"><select id="mMes" aria-label="Mes" hidden></select></div>
       </div>
       <div class="rot" style="margin:8px 2px 6px">Unidad y cuenta</div>
       <div class="fil">
         <select id="mUni" aria-label="Unidad de negocio"></select>
         <select id="mCta" aria-label="Cuenta"></select>
       </div>
-      <div class="rot" style="margin:8px 2px 6px">Agrupar</div>
-      <div class="fil"><select id="mAgr" aria-label="Agrupar movimientos"><option value="concepto">Por concepto</option><option value="dia">Por día</option><option value="no">Sin agrupar</option></select><div></div></div>
-      <div id="mRes"></div>
       <div id="mLista"></div>
     </div>
   </section>
@@ -124,7 +127,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18e';
+const BUILD = '2026-12-18f';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -149,7 +152,7 @@ const usd = (c) => c.moneda === 'USD';
 const uni = (c) => c.unidad || 'Sin unidad';
 
 let datos = [], vista = 'saldos', abiertos = new Set(), sondeo = null;
-let mov = { per: 'mes', mes: '', uni: '', cta: '', filas: null, pedido: 0, meses: null, agr: 'concepto', ab: new Set() };
+let mov = { per: 'dia', dia: '', mes: '', uni: '', cta: '', filas: null, pedido: 0, meses: null, ab: new Set() };
 try { vista = localStorage.getItem('vista') || 'saldos'; abiertos = new Set(JSON.parse(localStorage.getItem('abiertas') || '[]')); } catch (e) {}
 
 const disp = (c) => { const v = Number(c.saldo) + Number(c.acuerdo || 0); return (v < 0 && !RESTA_NEG.has(c.banco)) ? 0 : v; };
@@ -192,9 +195,39 @@ function pintar() {
   if (vista === 'movs') pintarMovs();
 }
 
-// ── Solapa Movimientos ──
+// ── Solapa Movimientos: informe por rubro (ingresos, egresos, financiación), de un día o de un mes ──
+// Cada movimiento se clasifica por el código de operación que informa el banco (columna "Cód." del extracto).
+// [sección, rubro, signo ('C' crédito, 'D' débito, '' cualquiera), códigos]. Para cambiar un rubro, se toca esta lista.
+const RUBROS = [
+  ['propias', 'Transferencias entre cuentas propias', '', ['369', '969', '1273', '926', '1871']],
+  ['fin', 'Préstamos recibidos', 'C', ['3933', '1910']],
+  ['fin', 'Cancelación de préstamos', 'D', ['3160', '3264']],
+  ['fin', 'Fondos comunes de inversión', '', ['313', '798']],
+  ['ing', 'Cobranzas por transferencia', 'C', ['1872', '1874', '1875', '974', '871', '905']],
+  ['ing', 'Exportación', 'C', ['861']],
+  ['ing', 'Cobros con tarjeta', 'C', ['2853', '2818', '2772']],
+  ['ing', 'Depósitos en efectivo', 'C', ['755', '761', '1765']],
+  ['ing', 'Cheques depositados', 'C', ['AVGUV']],
+  ['egr', 'Proveedores (transferencias)', 'D', ['1274', '246', '372']],
+  ['egr', 'Cheques y e-cheqs pagados', 'D', ['2002', '2003', '2']],
+  ['egr', 'Sueldos', 'D', ['110', '244']],
+  ['egr', 'Impuestos ARCA', 'D', ['267']],
+  ['egr', 'Servicios', 'D', ['382']],
+  ['egr', 'Débitos automáticos', 'D', ['2499', '415', '456']],
+  ['egr', 'Impuestos bancarios', 'D', ['IDCC1', 'IDCC3', 'SCECO', 'IVA08', 'IVA09', 'IVAA1', 'IVAA2', 'SENEU']],
+  ['egr', 'Comisiones bancarias', 'D', ['2572', '1572', 'CTINM', 'CTDIF', 'C1GUV', '500', '505', '101', '141', '260', '44', '356']],
+  ['egr', 'Intereses bancarios', 'D', ['560']],
+];
+const SECCION = { ing: 'Ingresos', egr: 'Egresos', fin: 'Financiación', propias: 'Entre cuentas propias' };
+const codDe = (m) => { const c = String(m.codigo || '').trim(); return /^\d+$/.test(c) ? String(Number(c)) : c.toUpperCase(); };
+function rubroDe(m) {
+  const c = codDe(m), s = Number(m.debito) > 0 ? 'D' : 'C';
+  for (const [sec, nom, sg, cods] of RUBROS) if ((!sg || sg === s) && cods.includes(c)) return [sec, nom];
+  return s === 'C' ? ['ing', 'Otros ingresos'] : ['egr', 'Otros egresos'];
+}
 const rangoMes = (am) => { const [a, m] = am.split('-').map(Number); return [am + '-01', am + '-' + String(new Date(a, m, 0).getDate()).padStart(2, '0')]; };
 const nomMes = (am) => { const [a, m] = am.split('-').map(Number); return MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1) + ' ' + a; };
+const dma = (x) => x.slice(8, 10) + '/' + x.slice(5, 7) + '/' + x.slice(0, 4);
 function ctasMov() { return datos.filter((c) => (!mov.uni || uni(c) === mov.uni) && (mov.cta ? String(c.id) === String(mov.cta) : !usd(c))); }
 
 function pintarMovs() {
@@ -202,64 +235,63 @@ function pintarMovs() {
   if (mov.uni && !unidades.includes(mov.uni)) mov.uni = '';
   const deUni = datos.filter((c) => !mov.uni || uni(c) === mov.uni);
   if (mov.cta && !deUni.some((c) => String(c.id) === String(mov.cta))) mov.cta = '';
-  $('mPer').value = mov.per; $('mAgr').value = mov.agr;
+  if (!mov.dia) mov.dia = hoyISO();
+  $('mPer').value = mov.per; $('mDia').hidden = mov.per !== 'dia'; $('mDia').value = mov.dia; $('mDia').max = hoyISO();
   $('mUni').innerHTML = '<option value="">Todas las unidades</option>' + unidades.map((u) => `<option value="${esc(u)}"${u === mov.uni ? ' selected' : ''}>${esc(UNIDAD[u] || u)}</option>`).join('');
   $('mCta').innerHTML = '<option value="">Todas las cuentas en pesos</option>' + deUni.map((c) => `<option value="${c.id}"${String(c.id) === String(mov.cta) ? ' selected' : ''}>${esc((NOMBRE[c.banco] || c.banco) + ' ' + c.nro_cuenta + (usd(c) ? ' (USD)' : ''))}</option>`).join('');
-  const sel = $('mMes'); sel.hidden = mov.per !== 'ant';
-  if (mov.per === 'ant') sel.innerHTML = (mov.meses || []).map((m) => `<option value="${m}"${m === mov.mes ? ' selected' : ''}>${esc(nomMes(m))}</option>`).join('') || '<option value="">Sin meses anteriores cargados</option>';
-  const f = mov.filas, mon = mov.cta && usd(datos.find((c) => String(c.id) === String(mov.cta)) || {}) ? 'USD ' : '$ ';
-  if (!f) { $('mRes').innerHTML = ''; $('mLista').innerHTML = '<div class="vacio">Cargando movimientos…</div>'; return; }
-  const cre = f.reduce((a, m) => a + Number(m.credito || 0), 0), deb = f.reduce((a, m) => a + Number(m.debito || 0), 0);
-  const fm = (n) => mon === '$ ' ? mill(n) : 'USD ' + plata(n, 2);
-  $('mRes').innerHTML = `<div class="grid g4" style="margin-top:4px">
-      <div class="card"><div class="rot">Entró</div><div class="n ch pos">${fm(cre)}</div></div>
-      <div class="card"><div class="rot">Salió</div><div class="n ch neg">${fm(deb)}</div></div>
-      <div class="card"><div class="rot">Neto</div><div class="n ch ${cre - deb < 0 ? 'neg' : ''}">${fm(cre - deb)}</div></div>
-      <div class="card"><div class="rot">Movimientos</div><div class="n ch">${plata(f.length)}</div></div>
-    </div>`;
-  if (!f.length) { $('mLista').innerHTML = `<div class="vacio">${mov.per === 'ant' && !(mov.meses || []).length ? 'Todavía no hay meses anteriores cargados.' : 'Sin movimientos en este período (hasta la última actualización).'}</div>`; return; }
-  // Tabla: un renglón por movimiento, en columnas. Agrupada por concepto o por día (cada grupo se abre con un toque).
+  const sel = $('mMes'); sel.hidden = mov.per !== 'mes';
+  sel.innerHTML = (mov.meses || [hoyISO().slice(0, 7)]).map((m) => `<option value="${m}"${m === mov.mes ? ' selected' : ''}>${esc(nomMes(m))}</option>`).join('');
+  const f = mov.filas;
+  if (!f) { $('mLista').innerHTML = '<div class="vacio">Cargando movimientos…</div>'; return; }
+  const mon = mov.cta && usd(datos.find((c) => String(c.id) === String(mov.cta)) || {}) ? 'USD ' : '';
   const porCta = Object.fromEntries(datos.map((c) => [c.id, c]));
-  const dm = (x) => x.slice(8, 10) + '/' + x.slice(5, 7), n2 = (x) => Number(x) > 0 ? plata(x, 2) : '';
-  const fila = (m) => { const c = porCta[m.cuenta_id] || {};
-    return `<tr><td>${esc(dm(m.fecha))}</td><td class="c">${esc(m.concepto)}</td><td>${esc((NOMBRE[c.banco] || c.banco || '') + ' ' + (c.nro_cuenta || ''))}</td><td>${esc(m.comprobante && m.comprobante !== '0' ? m.comprobante : '')}</td><td class="num neg">${n2(m.debito)}</td><td class="num pos">${n2(m.credito)}</td></tr>`; };
-  let cuerpo;
-  if (mov.agr === 'no') cuerpo = f.map(fila).join('');
-  else {
-    // Concepto sin el detalle variable (lo que sigue a ":" o al primer número largo, como un CUIT o una cuenta):
-    // "Transf.Inmediata e/Ctas.Dist Tit.O/Bco 30711504296-CUO-EXPOFRUT…" -> "Transf.Inmediata e/Ctas.Dist Tit.O/Bco"
-    const clave = (m) => mov.agr === 'dia' ? m.fecha : String(m.concepto || '').split(':')[0].replace(/\s*\d{4,}.*$/, '').replace(/[\s\-.,\/]+$/, '').replace(/\s+/g, ' ').trim() || '(sin concepto)';
-    const gs = new Map();
-    for (const m of f) { const k = clave(m); if (!gs.has(k)) gs.set(k, { k, ms: [], deb: 0, cre: 0 }); const g = gs.get(k); g.ms.push(m); g.deb += Number(m.debito || 0); g.cre += Number(m.credito || 0); }
-    const lista = [...gs.values()].sort((x, y) => mov.agr === 'dia' ? y.k.localeCompare(x.k) : Math.abs(y.cre - y.deb) - Math.abs(x.cre - x.deb));
-    cuerpo = lista.map((g) => { const ab = mov.ab.has(g.k);
-      return `<tr class="g"><td colspan="4"><button class="lnk" data-grp="${esc(g.k)}" aria-expanded="${ab}">${ab ? '▾' : '▸'} ${esc(mov.agr === 'dia' ? dm(g.k) : g.k)} <small>· ${g.ms.length} mov.</small></button></td><td class="num neg">${n2(g.deb)}</td><td class="num pos">${n2(g.cre)}</td></tr>`
-        + (ab ? g.ms.map(fila).join('') : ''); }).join('');
-  }
-  $('mLista').innerHTML = `<div class="tw"><table class="tb"><thead><tr><th>Fecha</th><th>Concepto</th><th>Cuenta</th><th>Cpbte.</th><th class="num">Débito</th><th class="num">Crédito</th></tr></thead>
-    <tbody>${cuerpo}<tr class="t"><td colspan="4">Total · ${plata(f.length)} mov.</td><td class="num neg">${plata(deb, 2)}</td><td class="num pos">${plata(cre, 2)}</td></tr></tbody></table></div>`;
+  const secs = { ing: new Map(), egr: new Map(), fin: new Map(), propias: new Map() };
+  for (const m of f) { const [s, n] = rubroDe(m); if (!secs[s].has(n)) secs[s].set(n, { n, ms: [], tot: 0 }); const g = secs[s].get(n); g.ms.push(m); g.tot += Number(m.credito || 0) - Number(m.debito || 0); }
+  const tot = (s) => [...secs[s].values()].reduce((a, g) => a + g.tot, 0);
+  const imp = (n) => `<span class="v ${n < 0 ? 'neg' : ''}">${mon}${Math.round(n) < 0 ? '-' : ''}${plata(Math.abs(n))}</span>`;
+  const bloque = (s, nota) => {
+    const gs = [...secs[s].values()].sort((x, y) => Math.abs(y.tot) - Math.abs(x.tot));
+    return `<div class="sh"><span>${SECCION[s]}${nota ? ` <small>${nota}</small>` : ''}</span>${imp(tot(s))}</div>`
+      + (gs.map((g) => { const k = s + '|' + g.n, ab = mov.ab.has(k);
+        return `<button class="rub" data-grp="${esc(k)}" aria-expanded="${ab}"><span>${esc(g.n)}<small>${g.ms.length} mov. · ${ab ? 'ocultar' : 'ver detalle'}</small></span>${imp(g.tot)}</button>`
+          + (ab ? `<div class="tw"><table class="tb"><thead><tr><th>Fecha</th><th>Concepto</th><th>Cuenta</th><th>Cpbte.</th><th class="num">Importe</th></tr></thead><tbody>${g.ms.map((m) => { const c = porCta[m.cuenta_id] || {}, n = Number(m.credito || 0) - Number(m.debito || 0);
+              return `<tr><td>${esc(m.fecha.slice(8, 10) + '/' + m.fecha.slice(5, 7))}</td><td class="c">${esc(m.concepto)}</td><td>${esc((NOMBRE[c.banco] || c.banco || '') + ' ' + (c.nro_cuenta || ''))}</td><td>${esc(m.comprobante && m.comprobante !== '0' ? m.comprobante : '')}</td><td class="num ${n < 0 ? 'neg' : 'pos'}">${n < 0 ? '-' : ''}${plata(Math.abs(n), 2)}</td></tr>`; }).join('')}</tbody></table></div>` : ''); }).join('')
+        || '<div class="sin">Sin movimientos</div>');
+  };
+  const op = tot('ing') + tot('egr'), neto = op + tot('fin');
+  const tit = mov.per === 'dia' ? 'Informe del ' + dma(mov.dia) : 'Informe de ' + nomMes(mov.mes || hoyISO().slice(0, 7)).toLowerCase();
+  $('mLista').innerHTML = `<div class="al" style="margin-top:6px"><b>${esc(tit)}</b> · ${plata(f.length)} movimientos${f.length ? '' : ' (hasta la última actualización)'}</div>
+    ${f.length ? '<button class="btn" id="movExcel" style="margin-bottom:4px">Descargar Excel de estos movimientos</button>' : ''}
+    ${bloque('ing')}${bloque('egr')}
+    <div class="res"><span>Resultado operativo</span>${imp(op)}</div>
+    ${bloque('fin')}
+    <div class="res neto"><span>Resultado neto</span>${imp(neto)}</div>
+    ${secs.propias.size ? bloque('propias', '(no suma al resultado)') : ''}`;
 }
 
 async function cargarMovs() {
   const pedido = ++mov.pedido; mov.filas = null; pintarMovs();
   const hoy = hoyISO(), ids = ctasMov().map((c) => c.id);
-  if (mov.per === 'ant' && mov.meses === null) {
-    if (DEMO) mov.meses = [new Date(Date.now() - 32 * 864e5).toLocaleDateString('sv-SE').slice(0, 7)];
-    else { const { data } = await sb.from('movimientos').select('fecha').order('fecha', { ascending: true }).limit(1);
-      const ini = data && data[0] ? data[0].fecha.slice(0, 7) : hoy.slice(0, 7); const l = []; let [a, m] = hoy.slice(0, 7).split('-').map(Number);
-      for (;;) { m--; if (m < 1) { m = 12; a--; } const am = a + '-' + String(m).padStart(2, '0'); if (am < ini) break; l.push(am); }
-      mov.meses = l; }
-    if (!mov.mes || !mov.meses.includes(mov.mes)) mov.mes = mov.meses[0] || '';
+  if (mov.meses === null) {      // meses con movimientos cargados, del más nuevo al más viejo
+    let ini = hoy.slice(0, 7);
+    if (DEMO) ini = new Date(Date.now() - 32 * 864e5).toLocaleDateString('sv-SE').slice(0, 7);
+    else { const { data } = await sb.from('movimientos').select('fecha').order('fecha', { ascending: true }).limit(1); if (data && data[0]) ini = data[0].fecha.slice(0, 7); }
+    const l = []; let [a, m] = hoy.slice(0, 7).split('-').map(Number);
+    for (;;) { const am = a + '-' + String(m).padStart(2, '0'); if (am < ini) break; l.push(am); m--; if (m < 1) { m = 12; a--; } }
+    mov.meses = l.length ? l : [hoy.slice(0, 7)];
   }
-  const am = mov.per === 'mes' ? hoy.slice(0, 7) : mov.mes;
+  if (!mov.mes || !mov.meses.includes(mov.mes)) mov.mes = mov.meses[0];
+  if (!mov.dia) mov.dia = hoy;
+  const [d, h] = mov.per === 'dia' ? [mov.dia, mov.dia] : rangoMes(mov.mes);
   let filas = [];
-  if (am && ids.length) {
-    const [d, h] = rangoMes(am);
-    if (DEMO) filas = [{ cuenta_id: 1, fecha: d.slice(0, 8) + '02', concepto: 'Transferencia recibida', comprobante: '000122', debito: 0, credito: 250000 },
-      { cuenta_id: 1, fecha: d.slice(0, 8) + '02', concepto: 'Pago a proveedor', comprobante: '000121', debito: 80000, credito: 0 },
-      { cuenta_id: 1, fecha: d, concepto: 'Comisión', comprobante: '000120', debito: 1500, credito: 0 }].filter((m) => ids.includes(m.cuenta_id));
+  if (ids.length) {
+    if (DEMO) filas = [{ cuenta_id: 1, fecha: hoy, concepto: 'Transf. Inmediata e/Ctas. Dist. Titular 30123456789-CLIENTE', comprobante: '000122', debito: 0, credito: 250000, codigo: '01872' },
+      { cuenta_id: 1, fecha: hoy, concepto: 'Transf.Inmediata e/Ctas.Dist Tit.O/Bco 30111111111-FAC-PROVEEDOR', comprobante: '000121', debito: 80000, credito: 0, codigo: '01274' },
+      { cuenta_id: 1, fecha: hoy, concepto: 'Comision Transferencias Inmediatas', comprobante: '0', debito: 1500, credito: 0, codigo: 'CTINM' },
+      { cuenta_id: 1, fecha: hoy, concepto: 'Liquidacion de Prestamo', comprobante: '77', debito: 0, credito: 500000, codigo: '01910' },
+      { cuenta_id: 1, fecha: hoy, concepto: 'Transferencia entre Cuentas Propias Cuenta Destino: 1', comprobante: '5', debito: 30000, credito: 0, codigo: '00369' }].filter((m) => ids.includes(m.cuenta_id) && m.fecha >= d && m.fecha <= h);
     else for (let desde = 0; desde < 20000; desde += 1000) {      // la base entrega de a 1000 filas
-      const { data, error } = await sb.from('movimientos').select('cuenta_id,fecha,concepto,comprobante,debito,credito').in('cuenta_id', ids)
+      const { data, error } = await sb.from('movimientos').select('cuenta_id,fecha,concepto,comprobante,debito,credito,codigo').in('cuenta_id', ids)
         .gte('fecha', d).lte('fecha', h).order('fecha', { ascending: false }).order('id', { ascending: false }).range(desde, desde + 999);
       if (error) { aviso('No pude leer los movimientos: ' + error.message, 'mal'); break; }
       filas = filas.concat(data || []); if (!data || data.length < 1000) break;
@@ -267,6 +299,16 @@ async function cargarMovs() {
   }
   if (pedido !== mov.pedido) return;      // mientras tanto cambiaron el filtro
   mov.filas = filas; pintarMovs();
+}
+
+function excelMovs() {
+  const porCta = Object.fromEntries(datos.map((c) => [c.id, c]));
+  const filas = (mov.filas || []).map((m) => { const c = porCta[m.cuenta_id] || {}, [s, n] = rubroDe(m);
+    return { Fecha: dma(m.fecha), Sección: SECCION[s], Rubro: n, Concepto: m.concepto, Unidad: UNIDAD[uni(c)] || uni(c), Banco: NOMBRE[c.banco] || c.banco || '', Cuenta: c.nro_cuenta || '',
+      Comprobante: m.comprobante || '', Código: m.codigo || '', Débito: Number(m.debito || 0), Crédito: Number(m.credito || 0) }; });
+  const hoja = XLSX.utils.json_to_sheet(filas); hoja['!cols'] = [11, 22, 30, 60, 8, 12, 12, 12, 8, 16, 16].map((w) => ({ wch: w }));
+  const libro = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(libro, hoja, 'Movimientos');
+  XLSX.writeFile(libro, `Movimientos GF ${mov.per === 'dia' ? mov.dia : mov.mes}.xlsx`);
 }
 
 async function cargar() {
@@ -364,14 +406,15 @@ document.addEventListener('click', (e) => {
   if (t.dataset.abrir) { const b = t.dataset.abrir; abiertos.has(b) ? abiertos.delete(b) : abiertos.add(b); try { localStorage.setItem('abiertas', JSON.stringify([...abiertos])); } catch (x) {} pintar(); }
   else if (t.dataset.vista) irA(t.dataset.vista);
   else if (t.dataset.acu) cambiarAcuerdo(t.dataset.acu, t);
+  else if (t.id === 'movExcel') excelMovs();
   else if (t.dataset.grp) { const k = t.dataset.grp; mov.ab.has(k) ? mov.ab.delete(k) : mov.ab.add(k); pintarMovs(); }
-  else if (t.dataset.vermov) { const c = datos.find((x) => String(x.id) === t.dataset.vermov); mov.uni = c ? uni(c) : ''; mov.cta = t.dataset.vermov; mov.per = 'mes'; irA('movs'); window.scrollTo(0, 0); }
+  else if (t.dataset.vermov) { const c = datos.find((x) => String(x.id) === t.dataset.vermov); mov.uni = c ? uni(c) : ''; mov.cta = t.dataset.vermov; irA('movs'); window.scrollTo(0, 0); }
 });
 $('mPer').onchange = (e) => { mov.per = e.target.value; cargarMovs(); };
 $('mMes').onchange = (e) => { mov.mes = e.target.value; cargarMovs(); };
 $('mUni').onchange = (e) => { mov.uni = e.target.value; mov.cta = ''; cargarMovs(); };
 $('mCta').onchange = (e) => { mov.cta = e.target.value; cargarMovs(); };
-$('mAgr').onchange = (e) => { mov.agr = e.target.value; mov.ab = new Set(); pintarMovs(); };
+$('mDia').onchange = (e) => { if (e.target.value) { mov.dia = e.target.value; cargarMovs(); } };
 $('actTodo').onclick = () => actualizar('todos');
 $('excel').onclick = excel;
 $('salir').onclick = async () => { if (!DEMO) await sb.auth.signOut(); mostrar(DEMO); };
@@ -402,6 +445,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18e"></script>
+<script src="claves.js?v=2026-12-18f"></script>
 </body>
 </html>
