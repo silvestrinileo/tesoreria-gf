@@ -152,7 +152,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18q';
+const BUILD = '2026-12-18r';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -305,7 +305,7 @@ function pintarMovs() {
   const porCta = Object.fromEntries(datos.map((c) => [c.id, c]));
   // Columnas: en el diario, los días del mes que tuvieron movimientos; en el mensual, los meses cargados.
   const col = (m) => (diario ? m.fecha : m.fecha.slice(0, 7));
-  const cols = diario ? [...new Set(f.map((m) => m.fecha))].sort() : [...(mov.meses || [])].reverse();
+  const cols = diario ? [...new Set(f.map((m) => m.fecha))].sort().reverse() : [...(mov.meses || [])];      // lo más reciente primero, pegado a la columna Rubro (pedido de Leo)
   const rot = (k) => (diario ? k.slice(8, 10) + '/' + k.slice(5, 7) : MESES[Number(k.slice(5, 7)) - 1].slice(0, 3) + ' ' + k.slice(2, 4));
   const secs = { ing: new Map(), egr: new Map(), inv: new Map(), fin: new Map(), propias: new Map() }, hayConta = !!(conta && conta.size);
   for (const m of f) { const [s, n0, ok] = rubroDe(m), n = n0 + (ok || !hayConta ? '' : '|sin'); if (!secs[s].has(n)) secs[s].set(n, { n, nom: n0, sin: !ok && hayConta, ms: [], por: {}, tot: 0 }); const g = secs[s].get(n), v = Number(m.credito || 0) - Number(m.debito || 0); g.ms.push(m); g.tot += v; g.por[col(m)] = (g.por[col(m)] || 0) + v; }
@@ -338,7 +338,7 @@ function pintarMovs() {
     const W = g.clientWidth, tw = W < 520 ? 112 : 140, mn = W < 520 ? 104 : 124, fx0 = Math.min(210, Math.round(W * 0.36));
     const k = Math.max(1, Math.floor((W - fx0 - tw) / mn)), cw = Math.floor((W - fx0 - tw) / k);
     g.style.setProperty('--cw', cw + 'px'); g.style.setProperty('--tw', tw + 'px'); g.style.setProperty('--fw', (W - tw - k * cw) + 'px');
-    g.scrollLeft = mov.sl == null ? g.scrollWidth : mov.sl;      // arranca mostrando lo último y el total
+    g.scrollLeft = mov.sl == null ? 0 : mov.sl;      // arranca en lo más reciente (primera columna)
   }
 }
 
@@ -584,6 +584,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18q"></script>
+<script src="claves.js?v=2026-12-18r"></script>
 </body>
 </html>
