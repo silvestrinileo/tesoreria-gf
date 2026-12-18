@@ -152,7 +152,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18r';
+const BUILD = '2026-12-18s';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -263,16 +263,23 @@ function rubroDe(m) {
 // Cada asiento se usa una sola vez. La tabla la carga Claude cuando Leo pide actualizar (herramientas/armar_conta.py).
 let conta = null;      // id de movimiento -> [sección, rubro, detalle]
 let contaP = null;     // carga en curso: si dos pedidos llegan juntos, los dos esperan la misma
+// Trae todas las filas de una consulta: la base entrega de a 1000, así que pide la primera tanda con el total y el resto todas juntas
+async function todas(q) {
+  const r0 = await q({ count: 'exact' }).range(0, 999); if (r0.error) throw new Error(r0.error.message);
+  let f = r0.data || []; const n = r0.count || 0;
+  if (n > 1000) { const rs = await Promise.all(Array.from({ length: Math.ceil(n / 1000) - 1 }, (_, i) => q().range((i + 1) * 1000, (i + 1) * 1000 + 999)));
+    for (const r of rs) { if (r.error) throw new Error(r.error.message); f = f.concat(r.data || []); } }
+  return f;
+}
 function cargarConta() { return contaP || (contaP = cargarConta1()); }
 async function cargarConta1() {
   conta = new Map();
   if (DEMO) return;
-  const todo = async (q) => { let f = []; for (let i = 0; i < 30000; i += 1000) { const { data, error } = await q().range(i, i + 999); if (error) throw new Error(error.message); f = f.concat(data || []); if (!data || data.length < 1000) break; } return f; };
   try {
-    const cm = await todo(() => sb.from('conta_mov').select('tipo,cuenta,fecha,nro,importe,seccion,rubro,detalle').order('fecha').order('id'));
+    const cm = await todas((o) => sb.from('conta_mov').select('tipo,cuenta,fecha,nro,importe,seccion,rubro,detalle', o).order('fecha').order('id'));
     if (!cm.length) return;
     const desde = new Date(Date.parse(cm[0].fecha) - 12 * 864e5).toISOString().slice(0, 10);
-    const ms = await todo(() => sb.from('movimientos').select('id,cuenta_id,fecha,comprobante,debito,credito').gte('fecha', desde).order('fecha').order('id'));
+    const ms = await todas((o) => sb.from('movimientos').select('id,cuenta_id,fecha,comprobante,debito,credito', o).gte('fecha', desde).order('fecha').order('id'));
     const nroCta = Object.fromEntries(datos.map((c) => [c.id, c.nro_cuenta])), porImp = new Map(), porChq = new Map();
     for (const c of cm) { const k = (c.tipo === 'chq' ? c.nro : c.cuenta) + '|' + Number(c.importe).toFixed(2), M = c.tipo === 'chq' ? porChq : porImp; if (!M.has(k)) M.set(k, []); M.get(k).push(c); }
     const dias = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;
@@ -363,12 +370,9 @@ async function cargarMovs() {
       { cuenta_id: 1, fecha: hoy, concepto: 'Comision Transferencias Inmediatas', comprobante: '0', debito: 1500, credito: 0, codigo: 'CTINM' },
       { cuenta_id: 1, fecha: hoy, concepto: 'Liquidacion de Prestamo', comprobante: '77', debito: 0, credito: 500000, codigo: '01910' },
       { cuenta_id: 1, fecha: hoy, concepto: 'Transferencia entre Cuentas Propias Cuenta Destino: 1', comprobante: '5', debito: 30000, credito: 0, codigo: '00369' }].filter((m) => ids.includes(m.cuenta_id) && m.fecha >= d && m.fecha <= h);
-    else for (let desde = 0; desde < 20000; desde += 1000) {      // la base entrega de a 1000 filas
-      const { data, error } = await sb.from('movimientos').select('id,cuenta_id,fecha,concepto,comprobante,debito,credito,codigo').in('cuenta_id', ids)
-        .gte('fecha', d).lte('fecha', h).order('fecha', { ascending: false }).order('id', { ascending: false }).range(desde, desde + 999);
-      if (error) { aviso('No pude leer los movimientos: ' + error.message, 'mal'); break; }
-      filas = filas.concat(data || []); if (!data || data.length < 1000) break;
-    }
+    else try { filas = await todas((o) => sb.from('movimientos').select('id,cuenta_id,fecha,concepto,comprobante,debito,credito,codigo', o).in('cuenta_id', ids)
+        .gte('fecha', d).lte('fecha', h).order('fecha', { ascending: false }).order('id', { ascending: false })); }
+      catch (e) { aviso('No pude leer los movimientos: ' + e.message, 'mal'); }
   }
   if (pedido !== mov.pedido) return;      // mientras tanto cambiaron el filtro
   mov.filas = filas; pintarMovs();
@@ -584,6 +588,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18r"></script>
+<script src="claves.js?v=2026-12-18s"></script>
 </body>
 </html>
