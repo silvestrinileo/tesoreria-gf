@@ -69,10 +69,9 @@
   .tb.mx .tt { font-weight:800; border-left:1px solid var(--line); } .tb.mx td.neg { color:var(--neg); }
   .vd { display:block; background:none; border:0; padding:2px 0 0; color:var(--acc); font-size:10.5px; cursor:pointer; }
   .g2p { grid-template-columns:repeat(2, 1fr); } @media (max-width:700px) { .g2p { grid-template-columns:1fr; } }
-  .ph { width:100%; display:flex; justify-content:space-between; align-items:baseline; gap:10px; background:none; border:0; padding:0; color:inherit; text-align:left; cursor:pointer; }
-  button.br { width:100%; background:none; border:0; color:var(--ink); text-align:left; cursor:pointer; }
-  .br { display:grid; grid-template-columns:minmax(90px, 38%) 1fr auto; gap:8px; align-items:center; padding:3px 0; font-size:12px; } .br .bn { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
-  .br .bt { height:14px; } .br .bt i { display:block; height:100%; border-radius:3px; } .br .b1 { background:#e8672a; } .br .b2 { background:#d6960b; } .br .bv { color:var(--mut); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .kc { width:100%; display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; color:var(--ink); text-align:left; cursor:pointer; }
+  .kc .kt { flex:1; min-width:0; } .kc b { display:block; font-size:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .kc small { display:block; color:var(--mut); font-size:12px; margin-top:2px; }
+  .kc .kv { font-weight:800; font-size:16px; color:var(--neg); white-space:nowrap; font-variant-numeric:tabular-nums; } .kc .kf { color:var(--mut); font-size:18px; transition:transform .15s; } .kc[aria-expanded=true] .kf { transform:rotate(90deg); } .kc[aria-expanded=true] { border-color:var(--acc); }
   .vacio { color:var(--mut); text-align:center; padding:26px 10px; }
   .demo { background:#3a2f12; border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:8px 12px; margin-bottom:12px; font-size:13px; }
   #login form { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; display:grid; gap:10px; max-width:360px; margin:60px auto; }
@@ -144,7 +143,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18j';
+const BUILD = '2026-12-18k';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -361,14 +360,13 @@ function pintarPos() {
   if (!est) { $('posLista').innerHTML = '<div class="vacio">Cuando el programa de la PC suba los cheques y las facturas, se ven acá.</div>'; return; }
   const tot = (fs, k) => fs.reduce((a, x) => a + Number(x[k] || 0), 0);
   const tarjeta = (t, fs, pie) => `<div class="card"><div class="rot">${t}</div><div class="n ch">${mill(tot(fs, 'importe'))}</div><div class="d">${fs.length} chq. · ${pie}</div></div>`;
-  // Cada renglón (semana o proveedor) se despliega para ver sus cheques o comprobantes
-  const barras = (filas, cls, pref, detalle) => { const mx = Math.max(1, ...filas.map((x) => x[1]));
-    return filas.map(([n, v, k]) => { const id = pref + '|' + (k || n), ab = pos.ab.has(id);
-      return `<button class="br" data-pos="${esc(id)}" aria-expanded="${ab}"><span class="bn">${esc(n)}</span><span class="bt"><i class="${cls}" style="width:${Math.max(1, v / mx * 100).toFixed(1)}%"></i></span><span class="bv">${mill(v)}</span></button>${ab ? detalle(k || n) : ''}`; }).join('') || '<div class="sin">Sin datos</div>'; };
+  // Tarjetas que se despliegan al tocarlas (como los bancos de la app de farmacias): título, detalle chico, importe y flechita
+  const kc = (id, tit, sub, v) => { const ab = pos.ab.has(id);
+    return `<button class="kc" data-pos="${esc(id)}" aria-expanded="${ab}"><span class="kt"><b>${esc(tit)}</b><small>${sub}</small></span><span class="kv">${mill(v)}</span><span class="kf">›</span></button>`; };
+  const lista = (pref, filas, detalle) => `<div class="grid g2p" style="grid-column:1/-1;margin-top:0">${filas.map(([n, v, sub, k]) => { const id = pref + '|' + (k || n);
+    return kc(id, n, sub, v) + (pos.ab.has(id) ? `<div style="grid-column:1/-1">${detalle(k || n)}</div>` : ''); }).join('') || '<div class="sin">Sin datos</div>'}</div>`;
   const tabla = (cab, filas) => `<div class="tw" style="margin:4px 0 10px"><table class="tb" style="min-width:0"><thead><tr>${cab.map((c, i) => `<th${i === cab.length - 1 ? ' class="num"' : ''}>${c}</th>`).join('')}</tr></thead><tbody>${filas.map((f) => `<tr>${f.map((c, i) => `<td class="${i === f.length - 1 ? 'num' : 'c'}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const dm = (f) => (f ? dma(f) : '');
-  const panel = (id, titulo, sub, cuerpo) => { const ab = pos.ab.has(id);
-    return `<div class="card"${ab ? ' style="grid-column:1/-1"' : ''}><button class="ph" data-pos="${esc(id)}" aria-expanded="${ab}"><span class="rot">${titulo}</span><span class="vd" style="display:inline">${ab ? 'cerrar listado' : 'ver listado'}</span></button>${ab ? `<div class="d">${sub}</div><div style="margin-top:10px">${cuerpo()}</div>` : ''}</div>`; };
   const lunes = (f) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
   const unidades = [...new Set([...datos.map(uni), ...pos.chq.map((c) => c.unidad), ...pos.fac.map((f) => f.unidad)])].sort();
   $('posLista').innerHTML = unidades.map((u) => {
@@ -389,10 +387,14 @@ function pintarPos() {
       </div>
       ${deb.length ? `<div class="al" style="margin:8px 2px 0">Además hay ${deb.length} cheques por ${mill(tot(deb, 'importe'))} que el banco ya debitó y falta tildar en Bejerman (no están sumados arriba).</div>` : ''}
       <div class="grid g2p">
-        ${panel('chq|' + u, 'Cheques propios por semana de vencimiento', 'Tocá una semana para ver sus cheques.', () => barras([...sem].sort().map(([k, v]) => ['Sem. ' + dma(k), v, k]), 'b1', 'sem|' + u,
-          (k) => tabla(['Vence', 'Cheque', 'Proveedor', 'Importe'], ch.filter((c) => lunes(c.f_vto) === k).sort((a, b) => a.f_vto.localeCompare(b.f_vto)).map((c) => [dm(c.f_vto), esc(c.nro || ''), esc(c.proveedor || ''), plata(c.importe, 2)]))))}
-        ${fu.length ? panel('fac|' + u, 'Facturas a pagar por proveedor', `${deben.length} proveedores, de mayor a menor saldo. Tocá uno para ver sus comprobantes.`, () => barras(deben, 'b2', 'prov|' + u,
-          (n) => tabla(['Comprobante', 'Emisión', 'Vence', 'Saldo'], fu.filter((f) => f.proveedor === n).sort((a, b) => (a.f_vto || '').localeCompare(b.f_vto || '')).map((f) => [esc(f.comprobante || ''), dm(f.f_emision), dm(f.f_vto), (Number(f.saldo) < 0 ? '-' : '') + plata(Math.abs(f.saldo), 2)])))) : ''}
+        ${kc('chq|' + u, 'Cheques propios', `${ch.length} cheques sin debitar · ${sem.size} semanas de vencimiento`, tot(ch, 'importe'))}
+        ${fu.length ? kc('fac|' + u, 'Facturas a pagar', `${deben.length} proveedores con saldo`, totF) : ''}
+        ${pos.ab.has('chq|' + u) ? `<div class="rot" style="grid-column:1/-1;margin:6px 2px 0">Cheques propios por semana de vencimiento</div>` + lista('sem|' + u,
+          [...sem].sort().map(([k, v]) => { const n = ch.filter((c) => lunes(c.f_vto) === k).length; return ['Semana del ' + dma(k), v, n + (n === 1 ? ' cheque' : ' cheques'), k]; }),
+          (k) => tabla(['Vence', 'Cheque', 'Proveedor', 'Importe'], ch.filter((c) => lunes(c.f_vto) === k).sort((a, b) => a.f_vto.localeCompare(b.f_vto)).map((c) => [dm(c.f_vto), esc(c.nro || ''), esc(c.proveedor || ''), plata(c.importe, 2)]))) : ''}
+        ${fu.length && pos.ab.has('fac|' + u) ? `<div class="rot" style="grid-column:1/-1;margin:6px 2px 0">Facturas a pagar por proveedor, de mayor a menor</div>` + lista('prov|' + u,
+          deben.map(([n, v]) => { const fp = fu.filter((f) => f.proveedor === n), ve = tot(fp.filter((f) => f.f_vto <= hoy), 'saldo'); return [n, v, `${fp.length} comprobante${fp.length === 1 ? '' : 's'} · vencido ${mill(Math.max(0, ve))}`]; }),
+          (n) => tabla(['Comprobante', 'Emisión', 'Vence', 'Saldo'], fu.filter((f) => f.proveedor === n).sort((a, b) => (a.f_vto || '').localeCompare(b.f_vto || '')).map((f) => [esc(f.comprobante || ''), dm(f.f_emision), dm(f.f_vto), (Number(f.saldo) < 0 ? '-' : '') + plata(Math.abs(f.saldo), 2)]))) : ''}
       </div>
     </div>`;
   }).join('');
@@ -533,6 +535,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18j"></script>
+<script src="claves.js?v=2026-12-18k"></script>
 </body>
 </html>
