@@ -15,7 +15,7 @@
   .sub { color: var(--mut); font-size: 13.5px; margin: 2px 0 12px; }
   header { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
   .lnk { background:none; border:0; color:var(--acc); padding:4px 0; font-size:13px; }
-  .tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:4px; margin-bottom:12px; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:4px; margin-bottom:12px; }
   .tabs button { border:0; background:transparent; color:var(--mut); padding:9px; border-radius:9px; font-weight:600; }
   .tabs button[aria-pressed=true] { background:var(--line); color:var(--ink); }
   .rot { color:var(--mut); font-size:11.5px; font-weight:700; letter-spacing:.9px; text-transform:uppercase; }
@@ -68,6 +68,9 @@
   .tb.mx tr.d td { color:var(--mut); font-size:12px; padding-top:5px; padding-bottom:5px; } .tb.mx tr.d .fx { padding-left:22px; } .tb.mx tr.d small { display:block; font-size:11px; opacity:.8; }
   .tb.mx .tt { font-weight:800; border-left:1px solid var(--line); } .tb.mx td.neg { color:var(--neg); }
   .vd { display:block; background:none; border:0; padding:2px 0 0; color:var(--acc); font-size:10.5px; cursor:pointer; }
+  .g2p { grid-template-columns:repeat(2, 1fr); } @media (max-width:700px) { .g2p { grid-template-columns:1fr; } }
+  .br { display:grid; grid-template-columns:minmax(90px, 38%) 1fr auto; gap:8px; align-items:center; padding:3px 0; font-size:12px; } .br .bn { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+  .br .bt { height:14px; } .br .bt i { display:block; height:100%; border-radius:3px; } .br .b1 { background:#e8672a; } .br .b2 { background:#d6960b; } .br .bv { color:var(--mut); font-variant-numeric:tabular-nums; white-space:nowrap; }
   .vacio { color:var(--mut); text-align:center; padding:26px 10px; }
   .demo { background:#3a2f12; border:1px solid var(--warn); color:var(--warn); border-radius:10px; padding:8px 12px; margin-bottom:12px; font-size:13px; }
   #login form { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; display:grid; gap:10px; max-width:360px; margin:60px auto; }
@@ -92,13 +95,14 @@
 
   <section id="app" hidden>
     <header>
-      <div><h1>Tesorería al día</h1><div class="sub">Global Fresh · saldos y movimientos bancarios</div></div>
+      <div><h1>Tesorería al día</h1><div class="sub">Global Fresh · saldos, movimientos y posición</div></div>
       <div style="display:flex;gap:12px"><button class="lnk" id="salir">Salir</button></div>
     </header>
     <div class="demo" id="demo" hidden>Datos de ejemplo: la app todavía no está conectada a la base.</div>
     <div class="tabs" role="group" aria-label="Pantalla">
       <button data-vista="saldos" aria-pressed="true">Saldos</button>
       <button data-vista="movs" aria-pressed="false">Movimientos</button>
+      <button data-vista="pos" aria-pressed="false">Posición</button>
     </div>
     <div class="estado" id="estado" role="status"></div>
 
@@ -123,6 +127,11 @@
       </div>
       <div id="mLista"></div>
     </div>
+
+    <div id="vPos" hidden>
+      <div class="al" id="posAl"></div>
+      <div id="posLista"></div>
+    </div>
   </section>
 </main>
 
@@ -133,7 +142,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18h';
+const BUILD = '2026-12-18i';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -174,7 +183,7 @@ function sumas(cs) {
 // ── Solapa Saldos ──
 function pintar() {
   document.querySelectorAll('[data-vista]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.vista === vista));
-  $('vSaldos').hidden = vista !== 'saldos'; $('vMovs').hidden = vista !== 'movs';
+  $('vSaldos').hidden = vista !== 'saldos'; $('vMovs').hidden = vista !== 'movs'; $('vPos').hidden = vista !== 'pos';
   const ult = datos.map((c) => c.actualizado).filter(Boolean).sort().pop();
   $('alDia').innerHTML = ult ? `Datos de los bancos al <b>${esc(hora(ult))}</b>` : 'Todavía no hay saldos leídos.';
   // Una fila de tres tarjetas por unidad de negocio: disponible, acuerdos y dólares. Al tocar el nombre se ven sus cuentas.
@@ -326,6 +335,59 @@ function excelMovs() {
   XLSX.writeFile(libro, `Movimientos ${mov.uni || 'todas'} ${mov.per === 'dia' ? mov.mes : 'mensual'}.xlsx`);
 }
 
+// ── Solapa Posición: cheques propios sin debitar y facturas a pagar, desde la contabilidad (Bejerman) ──
+// Los datos los sube el programa de la PC de la empresa (carpeta pc-bejerman); acá solo se leen. Se muestra lo último que llegó.
+let pos = { chq: null, fac: null, est: null };
+async function cargarPos() {
+  if (DEMO) {
+    const d = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('sv-SE');
+    pos = { est: { actualizado: new Date().toISOString() },
+      chq: [{ unidad: 'GF', f_vto: d(-1), importe: 150000, debitado: false }, { unidad: 'GF', f_vto: d(3), importe: 300000, debitado: false }, { unidad: 'GF', f_vto: d(40), importe: 900000, debitado: false }, { unidad: 'MC', f_vto: d(10), importe: 50000, debitado: false }, { unidad: 'GF', f_vto: d(-2), importe: 70000, debitado: true }],
+      fac: [{ unidad: 'GF', proveedor: 'PROVEEDOR UNO', f_vto: d(-5), saldo: 800000 }, { unidad: 'GF', proveedor: 'PROVEEDOR DOS', f_vto: d(35), saldo: 200000 }, { unidad: 'GF', proveedor: 'PROVEEDOR UNO', f_vto: d(-1), saldo: -100000 }] };
+  } else {
+    const todo = async (tabla, cols) => { let f = []; for (let i = 0; i < 20000; i += 1000) { const { data, error } = await sb.from(tabla).select(cols).range(i, i + 999); if (error) throw new Error(error.message); f = f.concat(data || []); if (!data || data.length < 1000) break; } return f; };
+    try {
+      const [chq, fac, est] = await Promise.all([todo('pos_cheques', 'unidad,f_vto,importe,debitado'), todo('pos_facturas', 'unidad,proveedor,f_vto,saldo'), sb.from('pos_estado').select('actualizado').maybeSingle()]);
+      pos = { chq, fac, est: est.data };
+    } catch (e) { aviso('No pude leer la posición: ' + e.message, 'mal'); return; }
+  }
+  pintarPos();
+}
+function pintarPos() {
+  const hoy = hoyISO(), fin = rangoMes(hoy.slice(0, 7))[1], est = pos.est;
+  $('posAl').innerHTML = est ? `Contabilidad (Bejerman) al <b>${esc(hora(est.actualizado))}</b>` : 'Todavía no llegaron datos de la contabilidad (Bejerman).';
+  if (!est) { $('posLista').innerHTML = '<div class="vacio">Cuando el programa de la PC suba los cheques y las facturas, se ven acá.</div>'; return; }
+  const tot = (fs, k) => fs.reduce((a, x) => a + Number(x[k] || 0), 0);
+  const tarjeta = (t, fs, pie) => `<div class="card"><div class="rot">${t}</div><div class="n ch">${mill(tot(fs, 'importe'))}</div><div class="d">${fs.length} chq. · ${pie}</div></div>`;
+  const barras = (filas, cls) => { const mx = Math.max(1, ...filas.map((x) => x[1]));
+    return filas.map(([n, v]) => `<div class="br"><span class="bn">${esc(n)}</span><span class="bt"><i class="${cls}" style="width:${Math.max(1, v / mx * 100).toFixed(1)}%"></i></span><span class="bv">${mill(v)}</span></div>`).join('') || '<div class="sin">Sin datos</div>'; };
+  const lunes = (f) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+  const unidades = [...new Set([...datos.map(uni), ...pos.chq.map((c) => c.unidad), ...pos.fac.map((f) => f.unidad)])].sort();
+  $('posLista').innerHTML = unidades.map((u) => {
+    const cu = pos.chq.filter((c) => c.unidad === u), ch = cu.filter((c) => !c.debitado), deb = cu.filter((c) => c.debitado), fu = pos.fac.filter((f) => f.unidad === u);
+    // Facturas: solo los proveedores a los que en neto se les debe (se descuentan sus pagos a cuenta)
+    const prov = new Map(); for (const f of fu) prov.set(f.proveedor, (prov.get(f.proveedor) || 0) + Number(f.saldo));
+    const deben = [...prov].filter(([, v]) => v > 0.5).sort((a, b) => b[1] - a[1]), nombres = new Set(deben.map(([n]) => n));
+    const fs = fu.filter((f) => nombres.has(f.proveedor)), totF = deben.reduce((a, [, v]) => a + v, 0);
+    const venc = tot(fs.filter((f) => f.f_vto <= hoy), 'saldo'), resto = tot(fs.filter((f) => f.f_vto > hoy && f.f_vto <= fin), 'saldo'), desp = tot(fs.filter((f) => f.f_vto > fin), 'saldo');
+    const sem = new Map(); for (const c of ch) { const k = lunes(c.f_vto); sem.set(k, (sem.get(k) || 0) + Number(c.importe)); }
+    return `<div class="ub">
+      <div class="unh" style="cursor:default"><span class="rot" style="color:var(--ink);font-size:13px">${esc(UNIDAD[u] || u)}</span><span class="d">${ch.length} cheques sin debitar · ${deben.length} proveedores con saldo</span></div>
+      <div class="grid g4" style="margin-top:0">
+        ${tarjeta('Cheques vencidos / hoy', ch.filter((c) => c.f_vto <= hoy), 'vencen hasta hoy')}
+        ${tarjeta('Cheques resto del mes', ch.filter((c) => c.f_vto > hoy && c.f_vto <= fin), 'hasta fin de mes')}
+        ${tarjeta('Cheques meses siguientes', ch.filter((c) => c.f_vto > fin), 'después de fin de mes')}
+        <div class="card"><div class="rot">Facturas a pagar</div><div class="n ch">${fu.length ? mill(totF) : '—'}</div><div class="d">${fu.length ? `vencidas ${mill(venc)} · resto del mes ${mill(resto)} · después ${mill(desp)}` : 'sin facturas en esta unidad'}</div></div>
+      </div>
+      ${deb.length ? `<div class="al" style="margin:8px 2px 0">Además hay ${deb.length} cheques por ${mill(tot(deb, 'importe'))} que el banco ya debitó y falta tildar en Bejerman (no están sumados arriba).</div>` : ''}
+      <div class="grid g2p">
+        <div class="card"><div class="rot">Cheques propios por semana de vencimiento</div><div style="margin-top:10px">${barras([...sem].sort().map(([k, v]) => ['Sem. ' + dma(k), v]), 'b1')}</div></div>
+        ${fu.length ? `<div class="card"><div class="rot">Facturas a pagar por proveedor</div><div class="d">Los quince con mayor saldo.</div><div style="margin-top:10px">${barras(deben.slice(0, 15), 'b2')}</div></div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
 async function cargar() {
   if (DEMO) {
     const h = new Date().toISOString(), ayer = new Date(Date.now() - 864e5).toISOString();
@@ -341,6 +403,7 @@ async function cargar() {
   }
   pintar();
   if (vista === 'movs') cargarMovs();
+  if (vista === 'pos') cargarPos();
 }
 
 function aviso(t, clase) { const e = $('estado'); e.className = 'estado on ' + (clase || ''); e.textContent = t; }
@@ -413,7 +476,7 @@ function excel() {
   XLSX.writeFile(libro, `Saldos Global Fresh ${hoyISO()}.xlsx`);
 }
 
-function irA(v) { vista = v; try { localStorage.setItem('vista', v); } catch (x) {} pintar(); if (v === 'movs') cargarMovs(); }
+function irA(v) { vista = v; try { localStorage.setItem('vista', v); } catch (x) {} pintar(); if (v === 'movs') cargarMovs(); if (v === 'pos') cargarPos(); }
 function mostrar(logueado) { $('login').hidden = logueado; $('app').hidden = !logueado; }
 
 document.addEventListener('click', (e) => {
@@ -459,6 +522,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18h"></script>
+<script src="claves.js?v=2026-12-18i"></script>
 </body>
 </html>
