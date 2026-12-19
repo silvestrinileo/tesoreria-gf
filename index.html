@@ -153,7 +153,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-19b';
+const BUILD = '2026-12-19c';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -213,12 +213,15 @@ function pintar() {
         <div class="card"><div class="rot">Dólares</div><div class="n ch">${s.hayUsd ? 'USD ' + plata(s.usd, 2) : '—'}</div><div class="d">no se suman al total</div></div>
         <div class="card"><div class="rot">Fondo</div><div class="n ch">${s.hayFondo ? mill(s.fondo) : '—'}</div><div class="d">fondo común de inversión</div></div>
       </div>
-      ${abierta ? `<div class="card cuentas">${cs.map((c) => `<div class="cta">
-          <div class="t">${esc(NOMBRE[c.banco] || c.banco)} · ${esc(c.nro_cuenta)}</div>
+      ${abierta ? [...new Set(cs.map((c) => c.banco))].sort().map((b) => {      // dentro de la unidad: un renglón cerrado por banco; al tocarlo se abren sus cuentas
+        const cb = cs.filter((c) => c.banco === b), sb2 = sumas(cb), kb = u + '|' + b, abB = abiertos.has(kb), ub = cb.map((c) => c.actualizado).filter(Boolean).sort().pop();
+        return `<button class="kc" style="margin-top:8px" data-abrir="${esc(kb)}" aria-expanded="${abB}"><span class="kt"><b>${esc(NOMBRE[b] || b)}</b><small class="${ub && !esHoy(ub) ? 'vieja' : ''}">${cb.length} cuenta${cb.length > 1 ? 's' : ''} · ${esc(hora(ub))}</small></span><span class="kv" style="color:${sb2.disp < 0 ? 'var(--neg)' : 'var(--ink)'}">${mill(sb2.disp)}</span><span class="kf">›</span></button>`
+          + (abB ? `<div class="card cuentas">${cb.map((c) => `<div class="cta">
+          <div class="t">${esc(c.nro_cuenta)}</div>
           <div class="m">${esc(c.descripcion || '')}${usd(c) || fci(c) ? '' : ` · <button class="acu" data-acu="${c.id}">acuerdo $ ${plata(c.acuerdo)}</button>`}</div>
           <div class="m sp ${c.actualizado && !esHoy(c.actualizado) ? 'vieja' : ''}">${esc(hora(c.actualizado))}</div>
           <div class="v ${Number(c.saldo) < 0 ? 'neg' : ''}">${c.saldo == null ? '—' : (usd(c) ? 'USD ' + plata(c.saldo, 2) : pesos(c.saldo))}</div>
-        </div>`).join('')}</div>` : ''}
+        </div>`).join('')}</div>` : ''); }).join('') : ''}
     </div>`;
   }).join('') || '<div class="vacio">No hay cuentas cargadas.</div>';
   if (vista === 'movs') pintarMovs();
@@ -588,6 +591,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-19b"></script>
+<script src="claves.js?v=2026-12-19c"></script>
 </body>
 </html>
