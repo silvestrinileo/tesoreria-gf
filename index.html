@@ -34,7 +34,8 @@
   .unh { width:100%; background:none; border:0; color:var(--ink); text-align:left; padding:4px 2px 8px; display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
   .unh .d { color:var(--acc); font-size:13px; }
   .cuentas { margin-top:8px; padding:2px 16px 10px; }
-  .cta { display:grid; grid-template-columns: 1fr auto; gap:2px 10px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .cta { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 14px; padding:9px 0; border-bottom:1px solid var(--line); }      /* cada cuenta en un solo renglón (pedido de Leo) */
+  .cta .sp { flex:1; text-align:right; }
   .cta:last-of-type { border-bottom:0; }
   .cta .t { font-weight:600; } .cta .m { color:var(--mut); font-size:12.5px; }
   .cta .v { text-align:right; font-variant-numeric: tabular-nums; font-weight:700; }
@@ -152,7 +153,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-19a';
+const BUILD = '2026-12-19b';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -214,10 +215,9 @@ function pintar() {
       </div>
       ${abierta ? `<div class="card cuentas">${cs.map((c) => `<div class="cta">
           <div class="t">${esc(NOMBRE[c.banco] || c.banco)} · ${esc(c.nro_cuenta)}</div>
-          <div class="v ${Number(c.saldo) < 0 ? 'neg' : ''}">${c.saldo == null ? '—' : (usd(c) ? 'USD ' + plata(c.saldo, 2) : pesos(c.saldo))}</div>
           <div class="m">${esc(c.descripcion || '')}${usd(c) || fci(c) ? '' : ` · <button class="acu" data-acu="${c.id}">acuerdo $ ${plata(c.acuerdo)}</button>`}</div>
-          <div class="m ${c.actualizado && !esHoy(c.actualizado) ? 'vieja' : ''}" style="text-align:right">${esc(hora(c.actualizado))}</div>
-          <div style="grid-column:1/-1"><button class="lnk" data-vermov="${c.id}">Ver movimientos</button></div>
+          <div class="m sp ${c.actualizado && !esHoy(c.actualizado) ? 'vieja' : ''}">${esc(hora(c.actualizado))}</div>
+          <div class="v ${Number(c.saldo) < 0 ? 'neg' : ''}">${c.saldo == null ? '—' : (usd(c) ? 'USD ' + plata(c.saldo, 2) : pesos(c.saldo))}</div>
         </div>`).join('')}</div>` : ''}
     </div>`;
   }).join('') || '<div class="vacio">No hay cuentas cargadas.</div>';
@@ -588,6 +588,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-19a"></script>
+<script src="claves.js?v=2026-12-19b"></script>
 </body>
 </html>
