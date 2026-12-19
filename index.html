@@ -82,7 +82,7 @@
   .ab { flex:none; border:1px solid var(--acc); background:none; color:var(--acc); border-radius:14px; padding:0 14px; font-weight:700; font-size:13px; cursor:pointer; } .ab:disabled { opacity:.45; cursor:default; }
   .ab.sin { display:flex; align-items:center; text-align:center; border-color:var(--line); color:var(--mut); font-weight:400; font-size:11px; cursor:default; }
   .ab.sin.ir { text-decoration:none; border-color:var(--acc); color:var(--acc); cursor:pointer; }
-  .ab.cr { display:flex; flex-direction:column; align-items:center; justify-content:center; text-decoration:none; line-height:1.2; } .ab.cr small { font-weight:400; font-size:10px; white-space:nowrap; }
+  .ab.cr { width:96px; padding:0; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; text-decoration:none; line-height:1.2; } .ab.cr small { font-weight:400; font-size:10px; white-space:nowrap; }
   .kc { width:100%; display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; color:var(--ink); text-align:left; cursor:pointer; }
   .kc .kt { flex:1; min-width:0; } .kc b { display:block; font-size:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .kc small { display:block; color:var(--mut); font-size:12px; margin-top:2px; }
   .kc .kv { font-weight:800; font-size:16px; color:var(--neg); white-space:nowrap; font-variant-numeric:tabular-nums; } .kc .kf { color:var(--mut); font-size:18px; transition:transform .15s; } .kc[aria-expanded=true] .kf { transform:rotate(90deg); } .kc[aria-expanded=true] { border-color:var(--acc); }
@@ -158,7 +158,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-19g';
+const BUILD = '2026-12-19h';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -600,6 +600,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-19g"></script>
+<script src="claves.js?v=2026-12-19h"></script>
 </body>
 </html>
