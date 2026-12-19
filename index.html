@@ -80,6 +80,7 @@
   .g2p { grid-template-columns:repeat(2, minmax(0, 1fr)); } .g2p > * { min-width:0; } @media (max-width:700px) { .g2p { grid-template-columns:1fr; } }
   .kr { display:flex; gap:8px; align-items:stretch; margin-top:8px; } .kr .kc { flex:1; min-width:0; }
   .ab { flex:none; border:1px solid var(--acc); background:none; color:var(--acc); border-radius:14px; padding:0 14px; font-weight:700; font-size:13px; cursor:pointer; } .ab:disabled { opacity:.45; cursor:default; }
+  .ab.ir { text-decoration:none; border-color:var(--acc); color:var(--acc); cursor:pointer; }
   .ab.sin { display:flex; align-items:center; text-align:center; border-color:var(--line); color:var(--mut); font-weight:400; font-size:11px; cursor:default; }
   .kc { width:100%; display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; color:var(--ink); text-align:left; cursor:pointer; }
   .kc .kt { flex:1; min-width:0; } .kc b { display:block; font-size:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .kc small { display:block; color:var(--mut); font-size:12px; margin-top:2px; }
@@ -156,11 +157,13 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-19d';
+const BUILD = '2026-12-19e';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
 const ROBOT = { Credicoop: 'credicoop', BPN: 'bpn' };                                // bancos que ya tienen robot (sumar acá cada uno nuevo)
+// Bancos sin robot: página de ingreso. Leo entra (en el navegador de Claude) y le avisa a Claude, que lee y carga.
+const INGRESO = { Nacion: 'https://digital.bna.com.ar/', Santander: 'https://empresas.santander.com.ar/', Macro: 'https://www.macro.com.ar/biempresas/' };
 const UNIDAD = { GF: 'GF', MC: 'MC', VG: 'VG' };                                    // nombre a mostrar de cada unidad de negocio
 // Regla del disponible (la misma de la app de farmacias): en BPN y Credicoop un disponible negativo resta;
 // en los demás bancos un disponible negativo cuenta 0.
@@ -218,7 +221,7 @@ function pintar() {
       </div>
       ${abierta ? [...new Set(cs.map((c) => c.banco))].sort().map((b) => {      // dentro de la unidad: un renglón cerrado por banco; al tocarlo se abren sus cuentas
         const cb = cs.filter((c) => c.banco === b), sb2 = sumas(cb), kb = u + '|' + b, abB = abiertos.has(kb), ub = cb.map((c) => c.actualizado).filter(Boolean).sort().pop();
-        return `<div class="kr"><button class="kc" data-abrir="${esc(kb)}" aria-expanded="${abB}"><span class="kt"><b>${esc(NOMBRE[b] || b)}</b><small class="${ub && !esHoy(ub) ? 'vieja' : ''}">${cb.length} cuenta${cb.length > 1 ? 's' : ''} · ${esc(hora(ub))}</small></span><span class="kv" style="color:${sb2.disp < 0 ? 'var(--neg)' : 'var(--ink)'}">${mill(sb2.disp)}</span><span class="kf">›</span></button>${ROBOT[b] ? `<button class="ab" data-actb="${esc(b)}"${$('actTodo').disabled ? ' disabled' : ''}>Actualizar</button>` : '<span class="ab sin">se actualiza<br>con Claude</span>'}</div>`
+        return `<div class="kr"><button class="kc" data-abrir="${esc(kb)}" aria-expanded="${abB}"><span class="kt"><b>${esc(NOMBRE[b] || b)}</b><small class="${ub && !esHoy(ub) ? 'vieja' : ''}">${cb.length} cuenta${cb.length > 1 ? 's' : ''} · ${esc(hora(ub))}</small></span><span class="kv" style="color:${sb2.disp < 0 ? 'var(--neg)' : 'var(--ink)'}">${mill(sb2.disp)}</span><span class="kf">›</span></button>${ROBOT[b] ? `<button class="ab" data-actb="${esc(b)}"${$('actTodo').disabled ? ' disabled' : ''}>Actualizar</button>` : (INGRESO[b] ? `<a class="ab sin ir" href="${INGRESO[b]}" target="_blank" rel="noopener">Entrar al banco<br>y avisar a Claude</a>` : '<span class="ab sin">se actualiza<br>con Claude</span>')}</div>`
           + (abB ? `<div class="card cuentas">${cb.map((c) => `<div class="cta">
           <div class="t">${esc(c.nro_cuenta)}</div>
           <div class="m">${esc(c.descripcion || '')}${usd(c) || fci(c) ? '' : ` · <button class="acu" data-acu="${c.id}">acuerdo $ ${plata(c.acuerdo)}</button>`}</div>
@@ -595,6 +598,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-19d"></script>
+<script src="claves.js?v=2026-12-19e"></script>
 </body>
 </html>
