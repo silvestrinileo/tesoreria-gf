@@ -78,6 +78,9 @@
   .sx { background:none; border:0; padding:0; margin:0; color:inherit; font:inherit; text-transform:inherit; letter-spacing:inherit; cursor:pointer; text-align:left; }
   .vd { display:block; background:none; border:0; padding:2px 0 0; color:var(--acc); font-size:10.5px; cursor:pointer; }
   .g2p { grid-template-columns:repeat(2, minmax(0, 1fr)); } .g2p > * { min-width:0; } @media (max-width:700px) { .g2p { grid-template-columns:1fr; } }
+  .kr { display:flex; gap:8px; align-items:stretch; margin-top:8px; } .kr .kc { flex:1; min-width:0; }
+  .ab { flex:none; border:1px solid var(--acc); background:none; color:var(--acc); border-radius:14px; padding:0 14px; font-weight:700; font-size:13px; cursor:pointer; } .ab:disabled { opacity:.45; cursor:default; }
+  .ab.sin { display:flex; align-items:center; text-align:center; border-color:var(--line); color:var(--mut); font-weight:400; font-size:11px; cursor:default; }
   .kc { width:100%; display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; color:var(--ink); text-align:left; cursor:pointer; }
   .kc .kt { flex:1; min-width:0; } .kc b { display:block; font-size:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .kc small { display:block; color:var(--mut); font-size:12px; margin-top:2px; }
   .kc .kv { font-weight:800; font-size:16px; color:var(--neg); white-space:nowrap; font-variant-numeric:tabular-nums; } .kc .kf { color:var(--mut); font-size:18px; transition:transform .15s; } .kc[aria-expanded=true] .kf { transform:rotate(90deg); } .kc[aria-expanded=true] { border-color:var(--acc); }
@@ -119,7 +122,7 @@
 
     <div id="vSaldos">
       <div class="al" id="alDia"></div>
-      <button class="btnA" id="actTodo">Actualizar saldos</button>
+      <button class="btnA" id="actTodo">Actualizar todos los bancos</button>
       <div class="rot sec">Unidades de negocio</div>
       <div id="lista"></div>
       <div style="margin-top:12px"><button class="btn" id="excel">Descargar Excel</button></div>
@@ -153,11 +156,11 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-19c';
+const BUILD = '2026-12-19d';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
-const ROBOT = { Credicoop: 'credicoop' };                                // bancos que ya tienen robot (sumar acá cada uno nuevo)
+const ROBOT = { Credicoop: 'credicoop', BPN: 'bpn' };                                // bancos que ya tienen robot (sumar acá cada uno nuevo)
 const UNIDAD = { GF: 'GF', MC: 'MC', VG: 'VG' };                                    // nombre a mostrar de cada unidad de negocio
 // Regla del disponible (la misma de la app de farmacias): en BPN y Credicoop un disponible negativo resta;
 // en los demás bancos un disponible negativo cuenta 0.
@@ -215,7 +218,7 @@ function pintar() {
       </div>
       ${abierta ? [...new Set(cs.map((c) => c.banco))].sort().map((b) => {      // dentro de la unidad: un renglón cerrado por banco; al tocarlo se abren sus cuentas
         const cb = cs.filter((c) => c.banco === b), sb2 = sumas(cb), kb = u + '|' + b, abB = abiertos.has(kb), ub = cb.map((c) => c.actualizado).filter(Boolean).sort().pop();
-        return `<button class="kc" style="margin-top:8px" data-abrir="${esc(kb)}" aria-expanded="${abB}"><span class="kt"><b>${esc(NOMBRE[b] || b)}</b><small class="${ub && !esHoy(ub) ? 'vieja' : ''}">${cb.length} cuenta${cb.length > 1 ? 's' : ''} · ${esc(hora(ub))}</small></span><span class="kv" style="color:${sb2.disp < 0 ? 'var(--neg)' : 'var(--ink)'}">${mill(sb2.disp)}</span><span class="kf">›</span></button>`
+        return `<div class="kr"><button class="kc" data-abrir="${esc(kb)}" aria-expanded="${abB}"><span class="kt"><b>${esc(NOMBRE[b] || b)}</b><small class="${ub && !esHoy(ub) ? 'vieja' : ''}">${cb.length} cuenta${cb.length > 1 ? 's' : ''} · ${esc(hora(ub))}</small></span><span class="kv" style="color:${sb2.disp < 0 ? 'var(--neg)' : 'var(--ink)'}">${mill(sb2.disp)}</span><span class="kf">›</span></button>${ROBOT[b] ? `<button class="ab" data-actb="${esc(b)}"${$('actTodo').disabled ? ' disabled' : ''}>Actualizar</button>` : '<span class="ab sin">se actualiza<br>con Claude</span>'}</div>`
           + (abB ? `<div class="card cuentas">${cb.map((c) => `<div class="cta">
           <div class="t">${esc(c.nro_cuenta)}</div>
           <div class="m">${esc(c.descripcion || '')}${usd(c) || fci(c) ? '' : ` · <button class="acu" data-acu="${c.id}">acuerdo $ ${plata(c.acuerdo)}</button>`}</div>
@@ -485,13 +488,13 @@ async function llamar(metodo, cuerpo) {
 async function actualizar(banco) {
   if (DEMO) { aviso('En el ejemplo no se actualiza: falta conectar la base.'); return; }
   const que = banco === 'todos' ? 'todos los bancos' : (NOMBRE[banco] || banco);
-  $('actTodo').disabled = true;
+  $('actTodo').disabled = true; pintar();      // también apaga los botones por banco
   aviso(`Pidiendo actualización de ${que}…`);
   try {
     await llamar('POST', { banco: banco === 'todos' ? 'todos' : ROBOT[banco], cuenta: '' });
     aviso(`Actualizando ${que}. Tarda entre 1 y 3 minutos; podés cerrar la app.`);
     vigilar(true);
-  } catch (e) { $('actTodo').disabled = false; aviso('No se pudo pedir: ' + e.message, 'mal'); }
+  } catch (e) { $('actTodo').disabled = false; pintar(); aviso('No se pudo pedir: ' + e.message, 'mal'); }
 }
 
 // Mira cada 10 segundos cómo va la corrida en GitHub y avisa cuando termina.
@@ -549,6 +552,7 @@ function mostrar(logueado) { $('login').hidden = logueado; $('app').hidden = !lo
 
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.actb) { actualizar(t.dataset.actb); return; }
   if (t.dataset.abrir) { const b = t.dataset.abrir; abiertos.has(b) ? abiertos.delete(b) : abiertos.add(b); try { localStorage.setItem('abiertas', JSON.stringify([...abiertos])); } catch (x) {} pintar(); }
   else if (t.dataset.vista) irA(t.dataset.vista);
   else if (t.dataset.acu) cambiarAcuerdo(t.dataset.acu, t);
@@ -591,6 +595,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-19c"></script>
+<script src="claves.js?v=2026-12-19d"></script>
 </body>
 </html>
