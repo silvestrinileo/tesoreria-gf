@@ -152,12 +152,12 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-18s';
+const BUILD = '2026-12-19a';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
 const ROBOT = { Credicoop: 'credicoop' };                                // bancos que ya tienen robot (sumar acá cada uno nuevo)
-const UNIDAD = { GF: 'GF', MC: 'MC' };                                    // nombre a mostrar de cada unidad de negocio
+const UNIDAD = { GF: 'GF', MC: 'MC', VG: 'VG' };                                    // nombre a mostrar de cada unidad de negocio
 // Regla del disponible (la misma de la app de farmacias): en BPN y Credicoop un disponible negativo resta;
 // en los demás bancos un disponible negativo cuenta 0.
 const RESTA_NEG = new Set(['BPN', 'Credicoop']);
@@ -588,6 +588,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-18s"></script>
+<script src="claves.js?v=2026-12-19a"></script>
 </body>
 </html>
