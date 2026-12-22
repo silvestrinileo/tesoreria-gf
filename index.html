@@ -158,11 +158,11 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-19j';
+const BUILD = '2026-12-22a';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
-const ROBOT = { Credicoop: 'credicoop', BPN: 'bpn' };                                // bancos que ya tienen robot (sumar acá cada uno nuevo)
+const ROBOT = { Credicoop: 'credicoop', BPN: 'bpn', Macro: 'macro' };                                // bancos que ya tienen robot (sumar acá cada uno nuevo)
 // Bancos sin robot: página de ingreso. Leo entra (en el navegador de Claude) y le avisa a Claude, que lee y carga.
 const INGRESO = { Nacion: 'https://digital.bna.com.ar/', Santander: 'https://empresas.santander.com.ar/', Macro: 'https://www.macro.com.ar/biempresas/', Frances: 'https://netcash.bbva.com.ar/local_pibee/SolicitarCredenciales.html' };
 const UNIDAD = { GF: 'GF', MC: 'MC', VG: 'VG' };                                    // nombre a mostrar de cada unidad de negocio
@@ -600,6 +600,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-19j"></script>
+<script src="claves.js?v=2026-12-22a"></script>
 </body>
 </html>
