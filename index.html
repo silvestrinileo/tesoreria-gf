@@ -127,8 +127,8 @@
       <div class="al" id="alDia"></div>
       <div class="fila3">
         <button class="btnA" id="actTodo">Actualizar todos los bancos</button>
-        <a class="btnA" href="https://claude.ai/artifact/AQovg2PL4HNECGbRmnn6zB#movimientos" target="_blank" rel="noopener" title="Pide a Claude que traiga de Bejerman el rubro contable de los movimientos">Actualizar movimientos</a>
-        <a class="btnA" href="https://claude.ai/artifact/AQovg2PL4HNECGbRmnn6zB#posicion" target="_blank" rel="noopener" title="Pide a Claude que traiga de Bejerman los cheques y las facturas a pagar">Actualizar posición</a>
+        <button class="btnA" data-bej="movimientos" title="Le pide a Claude que traiga de Bejerman el rubro contable de los movimientos">Actualizar movimientos</button>
+        <button class="btnA" data-bej="posicion" title="Le pide a Claude que traiga de Bejerman los cheques y las facturas a pagar">Actualizar posición</button>
       </div>
       <div class="rot sec">Unidades de negocio</div>
       <div id="lista"></div>
@@ -163,7 +163,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-24a';
+const BUILD = '2026-12-24b';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -495,6 +495,39 @@ async function llamar(metodo, cuerpo) {
   return data;
 }
 
+// Posición y movimientos salen de Bejerman, a donde los robots no llegan: el botón le pide a Claude que corra su tarea a pedido
+// (función "actualizar" → GitHub → tarea de Claude). Tarda unos minutos y gasta uso de Claude; por eso no entra en "todos".
+const BEJ = { posicion: 'la posición', movimientos: 'los movimientos' };
+async function marcaBej(que) {      // algo que cambia cuando termina la carga
+  if (que === 'posicion') { const { data } = await sb.from('pos_estado').select('actualizado').maybeSingle(); return data ? data.actualizado : ''; }
+  const { data } = await sb.from('conta_mov').select('id').order('id', { ascending: false }).limit(1); return data && data[0] ? String(data[0].id) : '';
+}
+async function pedirBejerman(boton) {
+  const que = boton.dataset.bej;
+  if (DEMO) { aviso('En el ejemplo no se actualiza: falta conectar la base.'); return; }
+  boton.disabled = true; aviso(`Pidiendo a Claude que actualice ${BEJ[que]}…`);
+  try {
+    const antes = await marcaBej(que).catch(() => '');
+    await llamar('POST', { banco: que, cuenta: '' });
+    let ok = null;                                   // ¿GitHub pudo pasarle el pedido a Claude?
+    for (let i = 0; i < 12 && ok === null; i++) {
+      await new Promise((r) => setTimeout(r, 5000));
+      const runs = await llamar('GET').catch(() => []);
+      const j = runs.flatMap((r) => r.bancos || []).find((x) => x.banco === que);
+      if (j && j.estado === 'completed') ok = j.resultado === 'success';
+    }
+    if (ok === false) throw new Error('Claude no aceptó el pedido. Revisá el token de esta tarea en Claves.');
+    aviso(`Claude está actualizando ${BEJ[que]} desde Bejerman. Tarda unos minutos; podés seguir usando la app.`);
+    for (let i = 0; i < 40; i++) {                   // hasta 20 minutos mirando si ya cargó
+      await new Promise((r) => setTimeout(r, 30000));
+      const ahora = await marcaBej(que).catch(() => antes);
+      if (ahora && ahora !== antes) { conta = null; contaP = null; await cargar(); if (vista === 'pos') cargarPos(); if (vista === 'movs') cargarMovs(); aviso(`Listo: ${BEJ[que]} quedó al día con Bejerman.`, 'bien'); boton.disabled = false; return; }
+    }
+    aviso(`Pasaron 20 minutos y ${BEJ[que]} no cambió. Puede no haber novedades o haber fallado la tarea: fijate en Claude.`, 'mal');
+  } catch (e) { aviso('No se pudo pedir: ' + e.message, 'mal'); }
+  boton.disabled = false;
+}
+
 async function actualizar(banco) {
   if (DEMO) { aviso('En el ejemplo no se actualiza: falta conectar la base.'); return; }
   const que = banco === 'todos' ? 'todos los bancos' : (NOMBRE[banco] || banco);
@@ -563,6 +596,7 @@ function mostrar(logueado) { $('login').hidden = logueado; $('app').hidden = !lo
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.actb) { actualizar(t.dataset.actb); return; }
+  if (t.dataset.bej) { pedirBejerman(t); return; }
   if (t.dataset.abrir) { const b = t.dataset.abrir; abiertos.has(b) ? abiertos.delete(b) : abiertos.add(b); try { localStorage.setItem('abiertas', JSON.stringify([...abiertos])); } catch (x) {} pintar(); }
   else if (t.dataset.vista) irA(t.dataset.vista);
   else if (t.dataset.acu) cambiarAcuerdo(t.dataset.acu, t);
@@ -605,6 +639,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-24a"></script>
+<script src="claves.js?v=2026-12-24b"></script>
 </body>
 </html>

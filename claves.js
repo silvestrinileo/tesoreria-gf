@@ -8,13 +8,16 @@
   // [título, banco para "probar ahora" ('' si todavía no tiene robot), [[nombre del dato, etiqueta]]]
   const GRUPOS = [
     ['Credicoop', 'Credicoop', [['CREDICOOP_ADHERENTE', 'Adherente'], ['CREDICOOP_DNI', 'DNI'], ['CREDICOOP_CLAVE', 'Clave']]],
-    ['BPN', '', [['BPN_USUARIO', 'Usuario'], ['BPN_CLAVE', 'Clave']]],
+    ['BPN', 'BPN', [['BPN_USUARIO', 'Usuario'], ['BPN_CLAVE', 'Clave']]],
     ['Nación', '', [['BNA_DNI', 'DNI'], ['BNA_USUARIO', 'Usuario'], ['BNA_CLAVE', 'Clave']]],
     ['Galicia', '', [['GALICIA_USUARIO', 'Usuario'], ['GALICIA_CLAVE', 'Clave']]],
-    ['Macro', '', [['MACRO_USUARIO', 'Usuario'], ['MACRO_CLAVE', 'Clave']]],
+    ['Macro', 'Macro', [['MACRO_USUARIO', 'Usuario'], ['MACRO_CLAVE', 'Clave']]],
     ['Santander', '', [['SANTANDER_USUARIO', 'Usuario'], ['SANTANDER_CLAVE', 'Clave']]],
     ['BBVA Francés', '', [['BBVA_EMPRESA', 'Código de empresa'], ['BBVA_USUARIO', 'Usuario'], ['BBVA_CLAVE', 'Clave']]],
     ['Chubut', '', [['CHUBUT_USUARIO', 'Usuario'], ['CHUBUT_CLAVE', 'Clave']]],
+    // No es un banco: son los dos tokens con los que los botones "Actualizar posición" y "Actualizar movimientos" le piden a Claude
+    // que lea Bejerman. Cada token se genera en claude.ai/code/routines (editar la tarea → Trigger + → API → Generate token).
+    ['Claude · posición y movimientos', '', [['CLAUDE_POSICION', 'Token de la tarea "actualizar posición"'], ['CLAUDE_MOVIMIENTOS', 'Token de la tarea "actualizar movimientos"']], ' <small>(tokens de los botones de Bejerman)</small>'],
   ];
   let sodium = null, info = null;
 
@@ -58,12 +61,12 @@
     const cam = Object.fromEntries(info.secretos.map((s) => [s.nombre, s.cambiado]));
     caja.innerHTML = `<h2>Claves de los robots</h2>
       <p>Cuando cargues o cambies un usuario o una clave en un banco, ponelo acá. Se guarda cifrado y nadie lo puede volver a ver: solo se puede reemplazar. Completá solo lo que cambió.</p>
-      ${GRUPOS.map(([tit, banco, cs]) => {
+      ${GRUPOS.map(([tit, banco, cs, nota]) => {
         const ult = cs.map(([n]) => cam[n]).filter(Boolean).sort().pop();
-        return `<details><summary><span>${esc(tit)}${banco ? '' : ' <small>(todavía sin robot)</small>'}</span><small>últ. cambio ${fecha(ult)}</small></summary>
+        return `<details><summary><span>${esc(tit)}${banco ? '' : (nota || ' <small>(todavía sin robot)</small>')}</span><small>últ. cambio ${fecha(ult)}</small></summary>
           <form data-banco="${esc(banco)}" autocomplete="off">
           ${cs.map(([n, l]) => { const clave = /CLAVE$/.test(n);
-            return `<label>${esc(l)} <small>(${fecha(cam[n])})</small></label><input name="${n}" type="${clave ? 'password' : 'text'}" autocomplete="${clave ? 'new-password' : 'off'}" spellcheck="false">
+            return `<label>${esc(l)} <small>(${fecha(cam[n])})</small></label><input name="${n}" type="${clave || /^CLAUDE_/.test(n) ? 'password' : 'text'}" autocomplete="${clave ? 'new-password' : 'off'}" spellcheck="false">
             ${clave ? `<label>Repetí la clave</label><input name="${n}__2" type="password" autocomplete="new-password">` : ''}`; }).join('')}
           <div class="fila"><button class="btn pri" type="submit">Guardar</button><span class="msg" role="status"></span></div></form></details>`;
       }).join('')}
