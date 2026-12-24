@@ -23,6 +23,7 @@
   .al { font-size:13.5px; color:var(--mut); margin-bottom:8px; } .al b { color:var(--ink); }
   .btnA { width:100%; border:0; background:var(--acc); color:#0c1a26; border-radius:12px; padding:13px; font-weight:700; font-size:15.5px; margin-bottom:12px; }
   .btnA:disabled { opacity:.6; cursor:default; }
+  .fila3 { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; } .fila3 .btnA { flex:1 1 170px; width:auto; margin-bottom:0; text-align:center; text-decoration:none; display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .btn { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:9px 14px; font-weight:600; }
   .card { background:var(--card); border:1px solid var(--line); border-left:3px solid var(--acc); border-radius:14px; padding:14px 16px; }
   .card .n { font-size:30px; font-weight:800; letter-spacing:-.5px; font-variant-numeric: tabular-nums; line-height:1.15; margin-top:6px; }
@@ -124,7 +125,11 @@
 
     <div id="vSaldos">
       <div class="al" id="alDia"></div>
-      <button class="btnA" id="actTodo">Actualizar todos los bancos</button>
+      <div class="fila3">
+        <button class="btnA" id="actTodo">Actualizar todos los bancos</button>
+        <a class="btnA" href="https://claude.ai/artifact/AQovg2PL4HNECGbRmnn6zB#movimientos" target="_blank" rel="noopener" title="Pide a Claude que traiga de Bejerman el rubro contable de los movimientos">Actualizar movimientos</a>
+        <a class="btnA" href="https://claude.ai/artifact/AQovg2PL4HNECGbRmnn6zB#posicion" target="_blank" rel="noopener" title="Pide a Claude que traiga de Bejerman los cheques y las facturas a pagar">Actualizar posición</a>
+      </div>
       <div class="rot sec">Unidades de negocio</div>
       <div id="lista"></div>
       <div style="margin-top:12px"><button class="btn" id="excel">Descargar Excel</button></div>
@@ -158,7 +163,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-22a';
+const BUILD = '2026-12-24a';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -600,6 +605,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-22a"></script>
+<script src="claves.js?v=2026-12-24a"></script>
 </body>
 </html>
