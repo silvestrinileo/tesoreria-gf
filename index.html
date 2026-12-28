@@ -163,7 +163,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-24b';
+const BUILD = '2026-12-28a';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -516,7 +516,7 @@ async function pedirBejerman(boton) {
       const j = runs.flatMap((r) => r.bancos || []).find((x) => x.banco === que);
       if (j && j.estado === 'completed') ok = j.resultado === 'success';
     }
-    if (ok === false) throw new Error('Claude no aceptó el pedido. Revisá el token de esta tarea en Claves.');
+    if (ok === false) throw new Error('falta cargar el token de este botón. Se genera en Claude y se pega en Claves, grupo «Claude · posición y movimientos» (si ya lo cargaste, generá uno nuevo).');
     aviso(`Claude está actualizando ${BEJ[que]} desde Bejerman. Tarda unos minutos; podés seguir usando la app.`);
     for (let i = 0; i < 40; i++) {                   // hasta 20 minutos mirando si ya cargó
       await new Promise((r) => setTimeout(r, 30000));
@@ -639,6 +639,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-24b"></script>
+<script src="claves.js?v=2026-12-28a"></script>
 </body>
 </html>
