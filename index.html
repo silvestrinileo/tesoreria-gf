@@ -163,7 +163,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-28a';
+const BUILD = '2026-12-28b';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -436,7 +436,8 @@ function pintarPos() {
   const tabla = (cab, filas) => `<div class="tw" style="margin:4px 0 10px"><table class="tb" style="min-width:0"><thead><tr>${cab.map((c, i) => `<th${i === cab.length - 1 ? ' class="num"' : ''}>${c}</th>`).join('')}</tr></thead><tbody>${filas.map((f) => `<tr>${f.map((c, i) => `<td class="${i === f.length - 1 ? 'num' : 'c'}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const dm = (f) => (f ? dma(f) : '');
   const lunes = (f) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
-  const unidades = [...new Set([...datos.map(uni), ...pos.chq.map((c) => c.unidad), ...pos.fac.map((f) => f.unidad)])].sort();
+  // solo las unidades que tienen algo que mostrar (Leo, 28/12: MC y VG vacías no le sirven); si un día tienen cheques o facturas, aparecen solas
+  const unidades = [...new Set([...pos.chq.map((c) => c.unidad), ...pos.fac.map((f) => f.unidad)])].sort();
   $('posLista').innerHTML = unidades.map((u) => {
     const cu = pos.chq.filter((c) => c.unidad === u), ch = cu.filter((c) => !c.debitado), deb = cu.filter((c) => c.debitado), fu = pos.fac.filter((f) => f.unidad === u);
     // Facturas: solo los proveedores a los que en neto se les debe (se descuentan sus pagos a cuenta)
@@ -639,6 +640,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-28a"></script>
+<script src="claves.js?v=2026-12-28b"></script>
 </body>
 </html>
