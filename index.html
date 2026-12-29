@@ -23,7 +23,7 @@
   .al { font-size:13.5px; color:var(--mut); margin-bottom:8px; } .al b { color:var(--ink); }
   .btnA { width:100%; border:0; background:var(--acc); color:#0c1a26; border-radius:12px; padding:13px; font-weight:700; font-size:15.5px; margin-bottom:12px; }
   .btnA:disabled { opacity:.6; cursor:default; }
-  .fila3 { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; } .fila3 .btnA { flex:1 1 170px; width:auto; margin-bottom:0; text-align:center; text-decoration:none; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .fila3 { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; } .fila3 .btnA { flex:1 1 170px; width:auto; margin-bottom:0; text-align:center; text-decoration:none; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; line-height:1.25; } .fila3 .btnA small { font-weight:500; font-size:11.5px; opacity:.8; min-height:14px; }
   .btn { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:9px 14px; font-weight:600; }
   .card { background:var(--card); border:1px solid var(--line); border-left:3px solid var(--acc); border-radius:14px; padding:14px 16px; }
   .card .n { font-size:30px; font-weight:800; letter-spacing:-.5px; font-variant-numeric: tabular-nums; line-height:1.15; margin-top:6px; }
@@ -126,9 +126,9 @@
     <div id="vSaldos">
       <div class="al" id="alDia"></div>
       <div class="fila3">
-        <button class="btnA" id="actTodo">Actualizar todos los bancos</button>
-        <button class="btnA" data-bej="movimientos" title="Le pide a Claude que traiga de Bejerman el rubro contable de los movimientos">Actualizar movimientos</button>
-        <button class="btnA" data-bej="posicion" title="Le pide a Claude que traiga de Bejerman los cheques y las facturas a pagar">Actualizar posición</button>
+        <button class="btnA" id="actTodo"><span>Actualizar todos los bancos</span><small data-reloj="todos"></small></button>
+        <button class="btnA" data-bej="movimientos" title="Le pide a Claude que traiga de Bejerman el rubro contable de los movimientos"><span>Actualizar movimientos</span><small data-reloj="bej:movimientos"></small></button>
+        <button class="btnA" data-bej="posicion" title="Le pide a Claude que traiga de Bejerman los cheques y las facturas a pagar"><span>Actualizar posición</span><small data-reloj="bej:posicion"></small></button>
       </div>
       <div class="rot sec">Unidades de negocio</div>
       <div id="lista"></div>
@@ -163,7 +163,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-28b';
+const BUILD = '2026-12-29a';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -228,7 +228,7 @@ function pintar() {
       </div>
       ${abierta ? [...new Set(cs.map((c) => c.banco))].sort().map((b) => {      // dentro de la unidad: un renglón cerrado por banco; al tocarlo se abren sus cuentas
         const cb = cs.filter((c) => c.banco === b), sb2 = sumas(cb), kb = u + '|' + b, abB = abiertos.has(kb), ub = cb.map((c) => c.actualizado).filter(Boolean).sort().pop();
-        return `<div class="kr"><button class="kc" data-abrir="${esc(kb)}" aria-expanded="${abB}"><span class="kt"><b>${esc(NOMBRE[b] || b)}</b><small class="${ub && !esHoy(ub) ? 'vieja' : ''}">${cb.length} cuenta${cb.length > 1 ? 's' : ''} · ${esc(hora(ub))}</small></span><span class="kv" style="color:${sb2.disp < 0 ? 'var(--neg)' : 'var(--ink)'}">${mill(sb2.disp)}</span><span class="kf">›</span></button>${ROBOT[b] ? `<button class="ab cr" data-actb="${esc(b)}"${$('actTodo').disabled ? ' disabled' : ''}>Actualizar<small>${esc(diaHora(ub))}</small></button>` : (INGRESO[b] ? `<a class="ab ir cr" href="${INGRESO[b]}" target="_blank" rel="noopener" title="Abre el banco en Chrome: entrás vos y se actualiza solo">Chrome<small>${esc(diaHora(ub))}</small></a>` : '<span class="ab sin">se actualiza<br>con Claude</span>')}</div>`
+        return `<div class="kr"><button class="kc" data-abrir="${esc(kb)}" aria-expanded="${abB}"><span class="kt"><b>${esc(NOMBRE[b] || b)}</b><small class="${ub && !esHoy(ub) ? 'vieja' : ''}">${cb.length} cuenta${cb.length > 1 ? 's' : ''} · ${esc(hora(ub))}</small></span><span class="kv" style="color:${sb2.disp < 0 ? 'var(--neg)' : 'var(--ink)'}">${mill(sb2.disp)}</span><span class="kf">›</span></button>${ROBOT[b] ? `<button class="ab cr" data-actb="${esc(b)}"${$('actTodo').disabled ? ' disabled' : ''}>Actualizar<small data-reloj="${esc(b)}" data-ult="${esc(diaHora(ub))}">${esc(diaHora(ub))}</small></button>` : (INGRESO[b] ? `<a class="ab ir cr" href="${INGRESO[b]}" target="_blank" rel="noopener" title="Abre el banco en Chrome: entrás vos y se actualiza solo">Chrome<small data-reloj="${esc(b)}" data-ult="${esc(diaHora(ub))}">${esc(diaHora(ub))}</small></a>` : '<span class="ab sin">se actualiza<br>con Claude</span>')}</div>`
           + (abB ? `<div class="card cuentas">${cb.map((c) => `<div class="cta">
           <div class="t">${esc(c.nro_cuenta)}</div>
           <div class="m">${esc(c.descripcion || '')}${usd(c) || fci(c) ? '' : ` · <button class="acu" data-acu="${c.id}">acuerdo $ ${plata(c.acuerdo)}</button>`}</div>
@@ -483,7 +483,7 @@ async function cargar() {
     if (error) { aviso('No pude leer los saldos: ' + error.message, 'mal'); return; }
     datos = (data || []).sort((a, b) => (a.banco + a.nro_cuenta).localeCompare(b.banco + b.nro_cuenta));
   }
-  pintar();
+  pintar(); cerrarRelojesChrome(); leerUltBej();
   if (vista === 'movs') cargarMovs();
   if (vista === 'pos') cargarPos();
 }
@@ -496,6 +496,51 @@ async function llamar(metodo, cuerpo) {
   return data;
 }
 
+// ── Relojes ── Cada actualización muestra cuánto lleva (⏱ m:ss) en su botón mientras corre y, cuando no corre,
+// el día y la hora de la última vez. Los comienzos se guardan en el navegador para que sigan aunque se recargue la página.
+// Claves: 'todos', el nombre de cada banco ('Credicoop', 'Nacion'…), 'bej:posicion' y 'bej:movimientos'.
+const relojes = (() => { try { return JSON.parse(localStorage.getItem('tgf-relojes') || '{}'); } catch (e) { return {}; } })();
+const guardarRelojes = () => { try { localStorage.setItem('tgf-relojes', JSON.stringify(relojes)); } catch (e) {} };
+const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function relojIni(k) { relojes[k] = Date.now(); guardarRelojes(); pintarRelojes(); }
+function relojFin(k) { const t = relojes[k]; delete relojes[k]; guardarRelojes(); pintarRelojes(); return t ? ' Tardó ' + mmss(Date.now() - t) + '.' : ''; }
+let ultBej = { posicion: null, movimientos: null };      // última carga de cada cosa de Bejerman
+function ultimaDe(k) {
+  if (k === 'todos') return datos.filter((c) => ROBOT[c.banco]).map((c) => c.actualizado).filter(Boolean).sort().pop();
+  if (k.startsWith('bej:')) return ultBej[k.slice(4)];
+  return null;
+}
+function pintarRelojes() {
+  document.querySelectorAll('[data-reloj]').forEach((e) => {
+    const k = e.dataset.reloj, t = relojes[k];
+    e.textContent = t ? '⏱ ' + mmss(Date.now() - t) : (e.dataset.ult !== undefined ? e.dataset.ult : (ultimaDe(k) ? diaHora(ultimaDe(k)) : ''));
+  });
+}
+setInterval(pintarRelojes, 1000);
+async function leerUltBej() {
+  if (DEMO) return;
+  const [p, m] = await Promise.all([sb.from('pos_estado').select('actualizado').maybeSingle(), sb.from('conta_estado').select('actualizado').maybeSingle()]);
+  ultBej = { posicion: p.data ? p.data.actualizado : null, movimientos: m.data ? m.data.actualizado : null };
+  for (const que of Object.keys(ultBej)) {      // un pedido que quedó contando de antes de recargar la página
+    const k = 'bej:' + que, t = relojes[k]; if (!t) continue;
+    const u = ultBej[que] ? new Date(ultBej[que]).getTime() : 0;
+    if (u > t) { delete relojes[k]; guardarRelojes(); aviso(`Listo: ${BEJ[que]} quedó al día con Bejerman. Tardó ${mmss(u - t)}.`, 'bien'); }
+    else if (Date.now() - t > 25 * 60 * 1000) { delete relojes[k]; guardarRelojes(); }
+  }
+  pintarRelojes();
+}
+// Bancos que se leen con Chrome: el reloj arranca al tocar el botón y termina cuando aparece un saldo más nuevo que ese momento.
+function cerrarRelojesChrome() {
+  for (const b of Object.keys(INGRESO)) {
+    const t = relojes[b]; if (!t || ROBOT[b]) continue;
+    const ub = datos.filter((c) => c.banco === b).map((c) => c.actualizado).filter(Boolean).sort().pop();
+    if (ub && new Date(ub).getTime() > t) { const ms = new Date(ub).getTime() - t; delete relojes[b]; guardarRelojes(); aviso(`${NOMBRE[b] || b} actualizado. Tardó ${mmss(ms)}.`, 'bien'); }
+    else if (Date.now() - t > 15 * 60 * 1000) { delete relojes[b]; guardarRelojes(); }
+  }
+  pintarRelojes();
+}
+document.addEventListener('click', (e) => { const a = e.target.closest('a.ab.ir'); if (!a) return; const s = a.querySelector('[data-reloj]'); if (s) relojIni(s.dataset.reloj); }, true);
+
 // Posición y movimientos salen de Bejerman, a donde los robots no llegan: el botón le pide a Claude que corra su tarea a pedido
 // (función "actualizar" → GitHub → tarea de Claude). Tarda unos minutos y gasta uso de Claude; por eso no entra en "todos".
 const BEJ = { posicion: 'la posición', movimientos: 'los movimientos' };
@@ -506,7 +551,7 @@ async function marcaBej(que) {      // algo que cambia cuando termina la carga
 async function pedirBejerman(boton) {
   const que = boton.dataset.bej;
   if (DEMO) { aviso('En el ejemplo no se actualiza: falta conectar la base.'); return; }
-  boton.disabled = true; aviso(`Pidiendo a Claude que actualice ${BEJ[que]}…`);
+  boton.disabled = true; relojIni('bej:' + que); aviso(`Pidiendo a Claude que actualice ${BEJ[que]}…`);
   try {
     const antes = await marcaBej(que).catch(() => '');
     await llamar('POST', { banco: que, cuenta: '' });
@@ -522,10 +567,10 @@ async function pedirBejerman(boton) {
     for (let i = 0; i < 40; i++) {                   // hasta 20 minutos mirando si ya cargó
       await new Promise((r) => setTimeout(r, 30000));
       const ahora = await marcaBej(que).catch(() => antes);
-      if (ahora && ahora !== antes) { conta = null; contaP = null; await cargar(); if (vista === 'pos') cargarPos(); if (vista === 'movs') cargarMovs(); aviso(`Listo: ${BEJ[que]} quedó al día con Bejerman.`, 'bien'); boton.disabled = false; return; }
+      if (ahora && ahora !== antes) { conta = null; contaP = null; await cargar(); if (vista === 'pos') cargarPos(); if (vista === 'movs') cargarMovs(); aviso(`Listo: ${BEJ[que]} quedó al día con Bejerman.` + relojFin('bej:' + que), 'bien'); boton.disabled = false; return; }
     }
-    aviso(`Pasaron 20 minutos y ${BEJ[que]} no cambió. Puede no haber novedades o haber fallado la tarea: fijate en Claude.`, 'mal');
-  } catch (e) { aviso('No se pudo pedir: ' + e.message, 'mal'); }
+    relojFin('bej:' + que); aviso(`Pasaron 20 minutos y ${BEJ[que]} no cambió. Puede no haber novedades o haber fallado la tarea: fijate en Claude.`, 'mal');
+  } catch (e) { relojFin('bej:' + que); aviso('No se pudo pedir: ' + e.message, 'mal'); }
   boton.disabled = false;
 }
 
@@ -533,15 +578,17 @@ async function actualizar(banco) {
   if (DEMO) { aviso('En el ejemplo no se actualiza: falta conectar la base.'); return; }
   const que = banco === 'todos' ? 'todos los bancos' : (NOMBRE[banco] || banco);
   $('actTodo').disabled = true; pintar();      // también apaga los botones por banco
+  const ks = banco === 'todos' ? ['todos', ...Object.keys(ROBOT)] : [banco]; ks.forEach(relojIni); enCurso = ks;
   aviso(`Pidiendo actualización de ${que}…`);
   try {
     await llamar('POST', { banco: banco === 'todos' ? 'todos' : ROBOT[banco], cuenta: '' });
     aviso(`Actualizando ${que}. Tarda entre 1 y 3 minutos; podés cerrar la app.`);
     vigilar(true);
-  } catch (e) { $('actTodo').disabled = false; pintar(); aviso('No se pudo pedir: ' + e.message, 'mal'); }
+  } catch (e) { enCurso.forEach(relojFin); enCurso = []; $('actTodo').disabled = false; pintar(); aviso('No se pudo pedir: ' + e.message, 'mal'); }
 }
 
 // Mira cada 10 segundos cómo va la corrida en GitHub y avisa cuando termina.
+let enCurso = Object.keys(relojes).filter((k) => k === 'todos' || ROBOT[k]);      // relojes de robots que están corriendo
 function vigilar(pedido) {
   clearInterval(sondeo);
   let vueltas = 0, vio = !!pedido;
@@ -552,12 +599,13 @@ function vigilar(pedido) {
       if (runs.some((r) => r.estado !== 'completed')) { vio = true; $('actTodo').disabled = true; aviso('Actualizando…'); return; }
       if (pedido && vueltas < 3) return;          // GitHub tarda unos segundos en mostrar la corrida nueva
       clearInterval(sondeo); $('actTodo').disabled = false;
+      const tardo = enCurso.map(relojFin)[0] || ''; enCurso = [];
       if (!vio) return;
       await cargar();
       const u = runs[0], malos = ((u && u.bancos) || []).filter((j) => j.resultado !== 'success').map((j) => NOMBRE[j.banco] || j.banco);
-      if (u && u.resultado === 'success') aviso('Listo, saldos actualizados.', 'bien');
-      else aviso('Terminó con fallas' + (malos.length ? ' en: ' + malos.join(', ') : '') + '. Las cuentas que no se leyeron quedan en amarillo.', 'mal');
-    } catch (e) { if (vueltas > 40) { clearInterval(sondeo); $('actTodo').disabled = false; aviso('No pude ver el estado: ' + e.message, 'mal'); } }
+      if (u && u.resultado === 'success') aviso('Listo, saldos actualizados.' + tardo, 'bien');
+      else aviso('Terminó con fallas' + (malos.length ? ' en: ' + malos.join(', ') : '') + '. Las cuentas que no se leyeron quedan en amarillo.' + tardo, 'mal');
+    } catch (e) { if (vueltas > 40) { clearInterval(sondeo); enCurso.forEach(relojFin); enCurso = []; $('actTodo').disabled = false; aviso('No pude ver el estado: ' + e.message, 'mal'); } }
   };
   setTimeout(mirar, pedido ? 6000 : 500); sondeo = setInterval(mirar, 10000);
 }
@@ -640,6 +688,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-28b"></script>
+<script src="claves.js?v=2026-12-29a"></script>
 </body>
 </html>
