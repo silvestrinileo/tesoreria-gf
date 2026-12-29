@@ -15,7 +15,7 @@
 <style>
   :root { --bg:#0f1720; --card:#18232e; --line:#263545; --ink:#f2f6fa; --mut:#93a4b5; --acc:#5fb4e6; --pos:#58d6a0; --neg:#ff7d74; --warn:#f2c14e; }
   * { box-sizing: border-box; }
-  html, body { max-width:100%; overflow-x:hidden; overscroll-behavior-x:none; -webkit-text-size-adjust:100%; }
+  html { overflow-x:hidden; overscroll-behavior-x:none; -webkit-text-size-adjust:100%; } body { max-width:100%; overflow-x:clip; }
   @media (pointer:coarse) { input, select, textarea { font-size:16px !important; } }      /* con letra más chica el iPhone agranda la pantalla al tocar un casillero */
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { max-width: 760px; margin: 0 auto; padding: 16px 14px 70px; }
@@ -172,7 +172,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-29b';
+const BUILD = '2026-12-29c';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -697,6 +697,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-29b"></script>
+<script src="claves.js?v=2026-12-29c"></script>
 </body>
 </html>
