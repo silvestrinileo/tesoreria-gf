@@ -172,7 +172,7 @@ const URL_SB = 'https://wtnowwvniptlwubazvlz.supabase.co';
 const KEY_SB = 'sb_publishable_J3HG3ZNQ9eZx9ernRLgDag_Mdmitilh';
 const DEMO = !URL_SB;
 // Versión de la pantalla. Cambiarla en cada publicación: la app se recarga sola cuando ve una más nueva.
-const BUILD = '2026-12-29c';
+const BUILD = '2026-12-29d';
 const sb = DEMO ? null : supabase.createClient(URL_SB, KEY_SB);
 
 const NOMBRE = { Nacion: 'Nación', Frances: 'BBVA Francés' };            // nombres de banco a mostrar
@@ -180,9 +180,8 @@ const ROBOT = { Credicoop: 'credicoop', BPN: 'bpn', Macro: 'macro' };           
 // Bancos sin robot: página de ingreso. Leo entra (en el navegador de Claude) y le avisa a Claude, que lee y carga.
 const INGRESO = { Nacion: 'https://digital.bna.com.ar/', Santander: 'https://empresas.santander.com.ar/', Macro: 'https://www.macro.com.ar/biempresas/', Frances: 'https://netcash.bbva.com.ar/local_pibee/SolicitarCredenciales.html' };
 const UNIDAD = { GF: 'GF', MC: 'MC', VG: 'VG' };                                    // nombre a mostrar de cada unidad de negocio
-// Regla del disponible (la misma de la app de farmacias): en BPN y Credicoop un disponible negativo resta;
-// en los demás bancos un disponible negativo cuenta 0.
-const RESTA_NEG = new Set(['BPN', 'Credicoop']);
+// Regla del disponible (Leo, 29/12/2026): disponible = saldo + acuerdo en TODOS los bancos; si una cuenta se pasa del
+// acuerdo, el excedido resta. (Antes, copiando la app de farmacias, fuera de BPN y Credicoop un negativo contaba 0.)
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 const $ = (id) => document.getElementById(id);
@@ -204,7 +203,7 @@ let datos = [], vista = 'saldos', abiertos = new Set(), sondeo = null;
 let mov = { per: 'dia', mes: '', uni: 'GF', cta: '', filas: null, pedido: 0, meses: null, ab: new Set(), sl: null };      // entra filtrado por GF
 try { vista = localStorage.getItem('vista') || 'saldos'; abiertos = new Set(JSON.parse(localStorage.getItem('abiertas') || '[]')); } catch (e) {}
 
-const disp = (c) => { const v = Number(c.saldo) + Number(c.acuerdo || 0); return (v < 0 && !RESTA_NEG.has(c.banco)) ? 0 : v; };
+const disp = (c) => Number(c.saldo) + Number(c.acuerdo || 0);
 function sumas(cs) {
   const fs = cs.filter((c) => fci(c) && c.saldo != null); cs = cs.filter((c) => !fci(c));
   const ars = cs.filter((c) => !usd(c) && c.saldo != null), us = cs.filter((c) => usd(c) && c.saldo != null);
@@ -697,6 +696,6 @@ window.TES = { sb, $, esc, actualizar, DEMO };
   sb.auth.onAuthStateChange((ev, ses) => { mostrar(!!ses); if (ses && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) { cargar(); vigilar(false); } });
 })();
 </script>
-<script src="claves.js?v=2026-12-29c"></script>
+<script src="claves.js?v=2026-12-29d"></script>
 </body>
 </html>
